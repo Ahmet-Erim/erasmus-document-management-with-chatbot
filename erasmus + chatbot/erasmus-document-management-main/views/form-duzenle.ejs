@@ -1,0 +1,422 @@
+<%- include('partials/head', { title: 'Form Sorularını Düzenle' }) %>
+<%- include('partials/topbar') %>
+
+<div class="container" style="max-width:860px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+    <% if (mobility) { %>
+      <a href="/hareketlilik/<%= mobility.id %>" class="btn btn-sm btn-outline">← Hareketliliğe Dön</a>
+    <% } else { %>
+      <a href="/form-sablonlari" class="btn btn-sm btn-outline">← Şablonlara Dön</a>
+    <% } %>
+    <h1 class="page-title" style="margin:0">✏️ Form <%= mobility ? 'Sorularını' : 'Şablonunu' %> Düzenle</h1>
+  </div>
+  <% if (!mobility) { %>
+    <div class="card" style="margin-bottom:20px; padding:16px 20px;">
+      <form action="/form-sablonlari/<%= sablon.id %>/guncelle" method="POST" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap;">
+          <div style="flex:1; min-width:250px;">
+            <label style="font-size:12px; font-weight:600; color:var(--text-ikincil); margin-bottom:4px; display:block;">Şablon Adı</label>
+            <textarea name="ad" required class="input" style="width:100%; font-weight:500; min-height:80px; padding:8px 12px; resize:vertical;"><%= sablon.ad %></textarea>
+          </div>
+          <div style="flex:2; min-width:300px;">
+            <label style="font-size:12px; font-weight:600; color:var(--text-ikincil); margin-bottom:4px; display:block;">Açıklama <span class="muted">(İsteğe bağlı)</span></label>
+            <textarea name="aciklama" class="input" style="width:100%; min-height:80px; padding:8px 12px; resize:vertical;"><%= sablon.aciklama || '' %></textarea>
+          </div>
+          <div style="margin-top:20px;">
+            <button type="submit" class="btn">💾 Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  <% } else { %>
+    <p class="page-sub" style="margin-bottom:20px">
+      <strong><%= sablon.ad %></strong>
+      · <%= mobility.donem %> <%= mobility.tur %> hareketliliği
+      <span class="badge badge-info" style="margin-left:8px"><%= sorular.length %> soru</span>
+    </p>
+  <% } %>
+
+  <% if (msg) { %><div class="alert alert-success" style="margin-bottom:16px">✅ <%= msg %></div><% } %>
+  <% if (err) { %><div class="alert alert-error" style="margin-bottom:16px">⚠️ <%= err %></div><% } %>
+
+  <!-- ── Üst araçlar ── -->
+  <div class="flex-between" style="margin-bottom:16px">
+    <span class="hint">Soruları sürükleyerek yeniden sıralayabilirsiniz.</span>
+    <% if (mobility) { %>
+    <form method="POST" action="/hareketlilik/<%= mobility.id %>/form/<%= sablon.id %>/sifirla"
+          onsubmit="return confirm('Tüm özel değişiklikler silinip şablona dönülecek. Emin misiniz?')">
+      <button type="submit" class="btn btn-sm btn-outline" style="color:var(--kirmizi,#dc3545)">
+        🔄 Şablondan Sıfırla
+      </button>
+    </form>
+    <% } %>
+  </div>
+
+  <!-- ── Soru listesi (sürükle-bırak) ── -->
+  <div id="soru-liste" style="display:flex;flex-direction:column;gap:10px;margin-bottom:28px">
+    <% sorular.forEach(function(s) { %>
+    <div class="card soru-kart" data-id="<%= s.id %>"
+         style="padding:16px 18px;display:flex;gap:12px;align-items:flex-start;cursor:grab">
+
+      <!-- Tutamaç -->
+      <div class="soru-tutamac" title="Sürükle" style="font-size:20px;color:var(--muted);padding-top:2px;cursor:grab">⠿</div>
+
+      <!-- İçerik -->
+      <div style="flex:1;min-width:0">
+        <!-- Görünüm modu -->
+        <div class="soru-gorunum" onclick="duzenlemeAc(this)" style="cursor:pointer; transition: background 0.2s; border-radius: 6px; padding: 12px; margin: -12px;">
+          <% if (s.tur !== 'bolum_aciklama') { %>
+            <div style="font-weight:600;font-size:15px;margin-bottom:8px">
+              <%= s.soru_metni %>
+              <% if (s.zorunlu) { %><span style="color:var(--kirmizi,#dc3545);margin-left:4px">*</span><% } %>
+            </div>
+            <% if (s.aciklama) { %><div class="hint" style="margin-bottom:10px"><%= s.aciklama %></div><% } %>
+          <% } %>
+
+          <% if (s.tur === 'bolum_aciklama') { %>
+            <div style="border-left:4px solid var(--mavi,#2563eb);padding:14px 18px;background:var(--bg-alt,#f8f9fa);border-radius:0 8px 8px 0">
+              <strong style="font-size:16px"><%= s.soru_metni %></strong>
+              <% if (s.aciklama) { %><p class="hint" style="margin:4px 0 0"><%= s.aciklama %></p><% } %>
+            </div>
+          <% } else if (s.tur === 'kisa_yanit') { %>
+            <input type="text" placeholder="Kısa yanıt" style="width:100%;max-width:360px;opacity:.6;pointer-events:none;border-bottom:1px dashed var(--kenar);border-top:none;border-left:none;border-right:none;background:transparent;padding:4px 0" readonly />
+          <% } else if (s.tur === 'paragraf') { %>
+            <textarea rows="2" placeholder="Uzun yanıt..." style="width:100%;max-width:480px;opacity:.6;pointer-events:none;border-bottom:1px dashed var(--kenar);border-top:none;border-left:none;border-right:none;background:transparent;padding:4px 0" readonly></textarea>
+          <% } else if (s.tur === 'tarih') { %>
+            <input type="date" style="max-width:200px;opacity:.6;pointer-events:none;border:1px solid var(--kenar);padding:6px;border-radius:4px" readonly />
+          <% } else if (s.tur === 'coktan_secmeli') { %>
+            <% (s._secenekler||[]).forEach(function(opt) { %>
+              <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;opacity:.7;pointer-events:none">
+                <input type="radio" disabled /> <span><%= opt %></span>
+              </label>
+            <% }); %>
+            <% if (!s._secenekler || !s._secenekler.length) { %><span class="muted" style="font-size:13px">Seçenek girilmemiş</span><% } %>
+          <% } else if (s.tur === 'coktan_secmeli_tablo') { %>
+            <% if (s._secenekler && s._secenekler.rows && s._secenekler.cols) { %>
+              <div style="overflow-x:auto;margin-top:10px;pointer-events:none">
+                <table style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid var(--kenar);opacity:.8">
+                  <thead style="background:var(--bg-alt,#f8f9fa)">
+                    <tr>
+                      <th style="border:1px solid var(--kenar);padding:8px"></th>
+                      <% s._secenekler.cols.forEach(function(c) { %>
+                        <th style="border:1px solid var(--kenar);padding:8px;text-align:center"><%= c %></th>
+                      <% }); %>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% s._secenekler.rows.forEach(function(r) { %>
+                      <tr>
+                        <td style="border:1px solid var(--kenar);padding:8px;font-weight:500"><%= r %></td>
+                        <% s._secenekler.cols.forEach(function(c) { %>
+                          <td style="border:1px solid var(--kenar);padding:8px;text-align:center"><input type="radio" disabled /></td>
+                        <% }); %>
+                      </tr>
+                    <% }); %>
+                  </tbody>
+                </table>
+              </div>
+            <% } else { %>
+              <span class="muted" style="font-size:13px">Tablo satır veya sütunları girilmemiş</span>
+            <% } %>
+          <% } else if (s.tur === 'onay_kutulari') { %>
+            <% (s._secenekler||[]).forEach(function(opt) { %>
+              <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;opacity:.7;pointer-events:none">
+                <input type="checkbox" disabled /> <span><%= opt %></span>
+              </label>
+            <% }); %>
+            <% if (!s._secenekler || !s._secenekler.length) { %><span class="muted" style="font-size:13px">Seçenek girilmemiş</span><% } %>
+          <% } else if (s.tur === 'dogrusal_olcek') { %>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;pointer-events:none">
+              <% if (s.olcek_min_label) { %><span class="hint"><%= s.olcek_min_label %></span><% } %>
+              <% for (var v = s.olcek_min; v <= s.olcek_max; v++) { %>
+                <label style="display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.7">
+                  <input type="radio" disabled />
+                  <span style="font-size:13px"><%= v %></span>
+                </label>
+              <% } %>
+              <% if (s.olcek_max_label) { %><span class="hint"><%= s.olcek_max_label %></span><% } %>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Düzenleme formu (gizli) -->
+        <form class="soru-form" method="POST"
+              action="<%= mobility ? '/hareketlilik/' + mobility.id + '/form/' + sablon.id + '/soru/' + s.id + '/duzenle' : '/form-sablonlari/' + sablon.id + '/soru/' + s.id + '/duzenle' %>"
+              style="display:none;margin-top:12px;border-top:1px solid var(--kenar);padding-top:12px">
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Soru Türü</label>
+              <select name="tur" class="tur-secici" onchange="turDegisti(this)">
+                <% turler.forEach(function(t){ %>
+                  <option value="<%= t %>" <%= s.tur === t ? 'selected' : '' %>><%= t.replace(/_/g,' ') %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Zorunlu?</label>
+              <select name="zorunlu">
+                <option value="EVET" <%= s.zorunlu ? 'selected' : '' %>>Evet</option>
+                <option value="HAYIR" <%= !s.zorunlu ? 'selected' : '' %>>Hayır</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Soru Metni</label>
+            <input type="text" name="soru_metni" value="<%= s.soru_metni %>" required />
+          </div>
+
+          <!-- Seçenekler (coktan_secmeli / onay_kutulari) -->
+          <div class="form-group secenekler-grup" style="<%= ['coktan_secmeli','onay_kutulari'].includes(s.tur) ? '' : 'display:none' %>">
+            <label>Seçenekler <span class="muted">(| ile ayırın)</span></label>
+            <input type="text" name="secenekler" value="<%= Array.isArray(s._secenekler) ? s._secenekler.join(' | ') : '' %>"
+                   placeholder="Seçenek 1 | Seçenek 2 | Seçenek 3" />
+          </div>
+
+          <!-- Tablo Seçenekleri (coktan_secmeli_tablo) -->
+          <div class="tablo-grup" style="<%= s.tur === 'coktan_secmeli_tablo' ? '' : 'display:none' %>">
+            <div class="form-group">
+              <label>Satırlar <span class="muted">(| ile ayırın)</span></label>
+              <input type="text" name="tablo_satirlar" value="<%= s._secenekler && s._secenekler.rows ? s._secenekler.rows.join(' | ') : '' %>"
+                     placeholder="Satır 1 | Satır 2" />
+            </div>
+            <div class="form-group">
+              <label>Sütunlar <span class="muted">(| ile ayırın)</span></label>
+              <input type="text" name="tablo_sutunlar" value="<%= s._secenekler && s._secenekler.cols ? s._secenekler.cols.join(' | ') : '' %>"
+                     placeholder="Sütun 1 | Sütun 2" />
+            </div>
+          </div>
+
+          <!-- Ölçek (dogrusal_olcek) -->
+          <div class="olcek-grup form-grid-2" style="<%= s.tur === 'dogrusal_olcek' ? '' : 'display:none' %>">
+            <div class="form-group">
+              <label>Min Değer</label>
+              <input type="number" name="olcek_min" value="<%= s.olcek_min %>" min="0" max="9" />
+            </div>
+            <div class="form-group">
+              <label>Max Değer</label>
+              <input type="number" name="olcek_max" value="<%= s.olcek_max %>" min="1" max="10" />
+            </div>
+            <div class="form-group">
+              <label>Min Etiketi</label>
+              <input type="text" name="olcek_min_label" value="<%= s.olcek_min_label||'' %>" placeholder="örn. Çok Kötü" />
+            </div>
+            <div class="form-group">
+              <label>Max Etiketi</label>
+              <input type="text" name="olcek_max_label" value="<%= s.olcek_max_label||'' %>" placeholder="örn. Çok İyi" />
+            </div>
+          </div>
+
+          <!-- Açıklama (bolum_aciklama) -->
+          <div class="form-group aciklama-grup" style="<%= s.tur === 'bolum_aciklama' ? '' : 'display:none' %>">
+            <label>Açıklama Metni</label>
+            <textarea name="aciklama" rows="3"><%= s.aciklama||'' %></textarea>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button type="submit" class="btn btn-sm">💾 Kaydet</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="duzenlemeKapat(this)">İptal</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Aksiyonlar (Sadece Silme Butonu) -->
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;margin-left:auto">
+        <form method="POST" action="<%= mobility ? '/hareketlilik/' + mobility.id + '/form/' + sablon.id + '/soru/' + s.id + '/sil' : '/form-sablonlari/' + sablon.id + '/soru/' + s.id + '/sil' %>"
+              onsubmit="return confirm('Bu soruyu silmek istediğinizden emin misiniz?')">
+          <button type="submit" class="btn btn-sm" style="background:var(--kirmizi,#dc3545);color:#fff;border:none" title="Sil">🗑</button>
+        </form>
+      </div>
+    </div>
+    <% }); %>
+
+    <% if (!sorular.length) { %>
+    <div class="card" style="padding:24px;text-align:center;color:var(--muted)">
+      Henüz soru yok. Aşağıdan yeni soru ekleyin.
+    </div>
+    <% } %>
+  </div>
+
+  <!-- ── Yeni Soru Ekle ── -->
+  <div class="card" style="padding:22px">
+    <h2 style="font-size:15px;font-weight:700;margin:0 0 16px">＋ Yeni Soru Ekle</h2>
+    <form method="POST" action="<%= mobility ? '/hareketlilik/' + mobility.id + '/form/' + sablon.id + '/soru-ekle' : '/form-sablonlari/' + sablon.id + '/soru-ekle' %>" id="yeni-soru-form">
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="yeni-tur">Soru Türü</label>
+          <select id="yeni-tur" name="tur" class="tur-secici" onchange="turDegisti(this)">
+            <% turler.forEach(function(t){ %>
+              <option value="<%= t %>"><%= t.replace(/_/g,' ') %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="yeni-zorunlu">Zorunlu?</label>
+          <select id="yeni-zorunlu" name="zorunlu">
+            <option value="EVET">Evet</option>
+            <option value="HAYIR">Hayır</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="yeni-metni">Soru Metni</label>
+        <input type="text" id="yeni-metni" name="soru_metni" placeholder="Sorunuzu yazın…" required />
+      </div>
+
+      <div class="form-group secenekler-grup" style="display:none">
+        <label>Seçenekler <span class="muted">(| ile ayırın)</span></label>
+        <input type="text" name="secenekler" placeholder="Seçenek 1 | Seçenek 2 | Seçenek 3" />
+      </div>
+
+      <div class="tablo-grup" style="display:none">
+        <div class="form-group">
+          <label>Satırlar <span class="muted">(| ile ayırın)</span></label>
+          <input type="text" name="tablo_satirlar" placeholder="Satır 1 | Satır 2" />
+        </div>
+        <div class="form-group">
+          <label>Sütunlar <span class="muted">(| ile ayırın)</span></label>
+          <input type="text" name="tablo_sutunlar" placeholder="Sütun 1 | Sütun 2" />
+        </div>
+      </div>
+
+      <div class="olcek-grup form-grid-2" style="display:none">
+        <div class="form-group">
+          <label>Min Değer</label>
+          <input type="number" name="olcek_min" value="1" min="0" max="9" />
+        </div>
+        <div class="form-group">
+          <label>Max Değer</label>
+          <input type="number" name="olcek_max" value="5" min="1" max="10" />
+        </div>
+        <div class="form-group">
+          <label>Min Etiketi</label>
+          <input type="text" name="olcek_min_label" placeholder="örn. Çok Kötü" />
+        </div>
+        <div class="form-group">
+          <label>Max Etiketi</label>
+          <input type="text" name="olcek_max_label" placeholder="örn. Çok İyi" />
+        </div>
+      </div>
+
+      <div class="form-group aciklama-grup" style="display:none">
+        <label>Açıklama Metni</label>
+        <textarea name="aciklama" rows="3" placeholder="Bölüm açıklaması…"></textarea>
+      </div>
+
+      <button type="submit" class="btn" style="margin-top:6px">＋ Soruyu Ekle</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.form-grid-2 { display:grid;grid-template-columns:1fr 1fr;gap:12px }
+.soru-kart { transition:box-shadow .15s }
+.soru-kart.dragging { opacity:.4;box-shadow:0 8px 24px rgba(0,0,0,.18) }
+.soru-kart.drag-over { box-shadow:0 0 0 2px var(--mavi,#2563eb) }
+.badge-outline { border:1px solid var(--kenar);background:transparent;padding:2px 7px;border-radius:4px;font-size:11px }
+.badge-info { background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:4px;font-size:12px }
+@media(max-width:600px){ .form-grid-2{grid-template-columns:1fr} }
+</style>
+
+<script>
+// ─── Tür değişince ilgili alanları göster/gizle ───────────────────────────
+function turDegisti(sel) {
+  const wrap = sel.closest('form');
+  const tur  = sel.value;
+  wrap.querySelector('.secenekler-grup').style.display = ['coktan_secmeli','onay_kutulari'].includes(tur) ? '' : 'none';
+  wrap.querySelector('.tablo-grup').style.display      = tur === 'coktan_secmeli_tablo' ? 'block' : 'none';
+  wrap.querySelector('.olcek-grup').style.display      = tur === 'dogrusal_olcek' ? '' : 'none';
+  wrap.querySelector('.aciklama-grup').style.display   = tur === 'bolum_aciklama' ? '' : 'none';
+}
+
+// ─── Düzenleme aç/kapat ──────────────────────────────────────────────────
+function duzenlemeAc(btn) {
+  const kart = btn.closest('.soru-kart');
+  
+  // Diğer açık olan tüm kartları kapat
+  document.querySelectorAll('.soru-kart').forEach(k => {
+    if (k !== kart && k.querySelector('.soru-form').style.display !== 'none') {
+      k.querySelector('.soru-gorunum').style.display = '';
+      k.querySelector('.soru-form').style.display    = 'none';
+      k.setAttribute('draggable', 'true');
+    }
+  });
+
+  kart.querySelector('.soru-gorunum').style.display = 'none';
+  kart.querySelector('.soru-form').style.display    = '';
+  kart.setAttribute('draggable', 'false'); // Düzenlerken sürüklemeyi kapat
+}
+function duzenlemeKapat(btn) {
+  const kart = btn.closest('.soru-kart');
+  kart.querySelector('.soru-gorunum').style.display = '';
+  kart.querySelector('.soru-form').style.display    = 'none';
+  kart.setAttribute('draggable', 'true'); // Kapatılınca sürüklemeyi geri aç
+}
+
+// Boşluğa (kart dışına) tıklanınca açık olanı kapat
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.soru-kart')) {
+    document.querySelectorAll('.soru-kart').forEach(kart => {
+      if (kart.querySelector('.soru-form').style.display !== 'none') {
+        kart.querySelector('.soru-gorunum').style.display = '';
+        kart.querySelector('.soru-form').style.display = 'none';
+        kart.setAttribute('draggable', 'true');
+      }
+    });
+  }
+});
+
+// ─── Sürükle-bırak sıralama ──────────────────────────────────────────────
+(function() {
+  const liste = document.getElementById('soru-liste');
+  if (!liste) return;
+
+  let dragged = null;
+
+  liste.addEventListener('dragstart', function(e) {
+    dragged = e.target.closest('.soru-kart');
+    if (!dragged) return;
+    dragged.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+
+  liste.addEventListener('dragend', function() {
+    if (dragged) dragged.classList.remove('dragging');
+    document.querySelectorAll('.soru-kart').forEach(k => k.classList.remove('drag-over'));
+    dragged = null;
+    siralamaKaydet();
+  });
+
+  liste.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    const target = e.target.closest('.soru-kart');
+    if (!target || target === dragged) return;
+    document.querySelectorAll('.soru-kart').forEach(k => k.classList.remove('drag-over'));
+    target.classList.add('drag-over');
+    // Konuma göre önüne / arkasına ekle
+    const rect = target.getBoundingClientRect();
+    if (e.clientY < rect.top + rect.height / 2) {
+      liste.insertBefore(dragged, target);
+    } else {
+      liste.insertBefore(dragged, target.nextSibling);
+    }
+  });
+
+  // Tüm kartları draggable yap
+  liste.querySelectorAll('.soru-kart').forEach(k => k.setAttribute('draggable', 'true'));
+
+  function siralamaKaydet() {
+    const ids = [...liste.querySelectorAll('.soru-kart')].map(k => parseInt(k.dataset.id));
+    const url = '<%= mobility ? "/hareketlilik/" + mobility.id + "/form/" + sablon.id + "/sira-kaydet" : "/form-sablonlari/" + sablon.id + "/sira-kaydet" %>';
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ siralar: ids }),
+    });
+  }
+})();
+</script>
+
+<%- include('partials/footer') %>

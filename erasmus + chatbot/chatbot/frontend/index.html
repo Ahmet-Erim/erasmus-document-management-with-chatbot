@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Chatbot Widget</title>
+    <meta name="description" content="RAG tabanlı Erasmus chatbot widget standalone test sayfası.">
+
+    <style>
+        /* Standalone test sayfası için minimal arka plan */
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f0f4ff 0%, #f7f0ff 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .standalone-info {
+            text-align: center;
+            color: #666;
+            max-width: 420px;
+            padding: 40px 20px;
+        }
+
+        .standalone-info h1 {
+            font-size: 1.5rem;
+            color: #2b5876;
+            margin-bottom: 12px;
+        }
+
+        .standalone-info p {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        .standalone-info code {
+            background: #f0eeff;
+            color: #4e4376;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="standalone-info">
+        <h1>🤖 RAG Chatbot Widget</h1>
+        <p>Chatbot widget sağ altta görünüyor. Entegrasyon testi için:</p>
+        <p><code>erasmus-test.html</code> sayfasını açın.</p>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         CHATBOT WIDGET — Tek satır entegrasyon
+         ═══════════════════════════════════════════════════════════ -->
+    <script src="chatbot-widget.js"></script>
+    <script>
+        window.initRagChatbot({
+            apiUrl: 'http://localhost:8000',
+            botType: 'genel'
+        });
+    </script>
+
+</body>
+
+</html>

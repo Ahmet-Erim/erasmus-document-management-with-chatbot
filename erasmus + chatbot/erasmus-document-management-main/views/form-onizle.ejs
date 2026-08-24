@@ -1,0 +1,125 @@
+<%- include('partials/head', { title: 'Form Önizleme — ' + sablon.ad }) %>
+<%- include('partials/topbar') %>
+<div class="container">
+  <a href="/form-sablonlari" class="btn btn-sm btn-outline" style="margin-bottom:14px">← Geri</a>
+
+  <div class="card" style="padding:24px;margin-bottom:20px">
+    <h1 class="page-title" style="margin-bottom:4px">👁 Önizleme: <%= sablon.ad %></h1>
+    <% if (sablon.aciklama) { %>
+      <p class="page-sub"><%= sablon.aciklama %></p>
+    <% } %>
+    <p class="hint"><%= sorular.length %> soru</p>
+  </div>
+
+  <% var soruNo = 0; %>
+  <% sorular.forEach(function(s, i) { %>
+    <% if (s.tur === 'bolum_aciklama') { %>
+      <!-- Bölüm başlığı -->
+      <div style="margin-bottom:12px;border-left:4px solid var(--mavi,#2563eb);padding:14px 18px;background:var(--bg-alt,#f8f9fa);border-radius:0 8px 8px 0">
+        <strong style="font-size:16px"><%= s.soru_metni %></strong>
+        <% if (s.aciklama) { %><p class="hint" style="margin:4px 0 0"><%= s.aciklama %></p><% } %>
+      </div>
+    <% } else { %>
+      <% soruNo++; %>
+      <div class="card" style="padding:20px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div style="flex:1">
+            <div style="font-weight:600;margin-bottom:8px;font-size:15px">
+              <%= soruNo %>. <%= s.soru_metni %>
+              <% if (s.zorunlu) { %><span style="color:var(--kirmizi,#dc3545);margin-left:4px">*</span><% } %>
+            </div>
+            <% if (s.aciklama) { %><div class="hint" style="margin-bottom:10px"><%= s.aciklama %></div><% } %>
+
+            <!-- Soru türüne göre önizleme -->
+            <% if (s.tur === 'kisa_yanit') { %>
+              <input type="text" placeholder="Kısa yanıt" style="max-width:360px;opacity:.6;cursor:default" disabled />
+
+            <% } else if (s.tur === 'paragraf') { %>
+              <textarea rows="3" placeholder="Uzun yanıt..." style="max-width:480px;opacity:.6;cursor:default" disabled></textarea>
+
+            <% } else if (s.tur === 'tarih') { %>
+              <div class="hint">Bu alanda tarih (Takvim) seçilecektir.</div>
+            <% } else if (s.tur === 'coktan_secmeli') { %>
+              <div class="hint">Tekli Seçim / Radyo Butonları</div>
+              <% (s._secenekler||[]).forEach(function(opt) { %>
+                <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;opacity:.7">
+                  <input type="radio" disabled /> <%= opt %>
+                </label>
+              <% }); %>
+              <% if (!s._secenekler || !s._secenekler.length) { %><span class="muted">Seçenek girilmemiş</span><% } %>
+              
+            <% } else if (s.tur === 'coktan_secmeli_tablo') { %>
+              <div class="hint">Çoktan Seçmeli Tablo (Izgara)</div>
+              <% if (s._secenekler && s._secenekler.rows && s._secenekler.cols) { %>
+                <div style="overflow-x:auto;margin-top:10px">
+                  <table style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid var(--kenar);opacity:.8">
+                    <thead style="background:var(--bg-alt,#f8f9fa)">
+                      <tr>
+                        <th style="border:1px solid var(--kenar);padding:8px"></th>
+                        <% s._secenekler.cols.forEach(function(c) { %>
+                          <th style="border:1px solid var(--kenar);padding:8px;text-align:center"><%= c %></th>
+                        <% }); %>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <% s._secenekler.rows.forEach(function(r) { %>
+                        <tr>
+                          <td style="border:1px solid var(--kenar);padding:8px;font-weight:500"><%= r %></td>
+                          <% s._secenekler.cols.forEach(function(c) { %>
+                            <td style="border:1px solid var(--kenar);padding:8px;text-align:center"><input type="radio" disabled /></td>
+                          <% }); %>
+                        </tr>
+                      <% }); %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } else { %>
+                <span class="muted">Tablo satır veya sütunları girilmemiş</span>
+              <% } %>
+
+            <% } else if (s.tur === 'onay_kutulari') { %>
+              <% s._secenekler.forEach(function(opt) { %>
+                <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;opacity:.7">
+                  <input type="checkbox" disabled /> <%= opt %>
+                </label>
+              <% }); %>
+              <% if (!s._secenekler.length) { %><span class="muted">Seçenek girilmemiş</span><% } %>
+
+            <% } else if (s.tur === 'dogrusal_olcek') { %>
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+                <% if (s.olcek_min_label) { %><span class="hint"><%= s.olcek_min_label %></span><% } %>
+                <% for (var v = s.olcek_min; v <= s.olcek_max; v++) { %>
+                  <label style="display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.7">
+                    <input type="radio" disabled />
+                    <span style="font-size:13px"><%= v %></span>
+                  </label>
+                <% } %>
+                <% if (s.olcek_max_label) { %><span class="hint"><%= s.olcek_max_label %></span><% } %>
+              </div>
+            <% } %>
+          </div>
+          <div>
+            <span class="tag" style="font-size:11px;white-space:nowrap">
+              <% var turEtiket = {
+                kisa_yanit: 'Kısa Yanıt',
+                paragraf: 'Paragraf',
+                coktan_secmeli: 'Çoktan Seçmeli',
+                onay_kutulari: 'Onay Kutuları',
+                dogrusal_olcek: 'Doğrusal Ölçek',
+                bolum_aciklama: 'Bölüm'
+              }; %>
+              <%= turEtiket[s.tur] || s.tur %>
+            </span>
+          </div>
+        </div>
+      </div>
+    <% } %>
+  <% }); %>
+
+  <% if (sorular.length === 0) { %>
+    <div class="card" style="text-align:center;padding:32px;color:var(--muted)">
+      Bu şablona henüz soru eklenmemiş.
+    </div>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

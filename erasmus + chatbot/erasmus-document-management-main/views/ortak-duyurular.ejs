@@ -1,0 +1,375 @@
+<%- include('partials/head', { title: 'Ortak Duyuru Yönetimi' }) %>
+  <%- include('partials/topbar') %>
+
+    <!-- Quill.js CSS -->
+    <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+
+    <div class="container" style="max-width: 1200px; margin: 40px auto; padding: 20px;">
+
+      <% if (kisiMsg) { %>
+        <div class="alert alert-success" style="margin-bottom: 20px;">
+          <%= kisiMsg %>
+        </div>
+        <% } %>
+          <% if (err) { %>
+            <div class="alert alert-danger" style="margin-bottom: 20px;">
+              <%= err %>
+            </div>
+            <% } %>
+              <% if (msg) { %>
+                <div class="alert alert-success" style="margin-bottom: 20px;">
+                  <%= msg %>
+                </div>
+                <% } %>
+
+                  <div style="display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap;">
+                    <!-- Sol Taraf: Duyuru Gönderme Formu -->
+                    <div class="panel" style="flex: 2; min-width: 300px;">
+                      <div class="panel-header">
+                        <h2>📢 Yeni Ortak Duyuru & E-posta Gönderimi</h2>
+                      </div>
+                      <div class="panel-body">
+                        <form id="duyuruForm" action="/ortak-duyurular/gonder" method="POST"
+                          enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 15px;">
+                          <div class="form-group">
+                            <label for="baslik" style="font-weight: 600; margin-bottom: 5px; display: block;">Duyuru
+                              Başlığı</label>
+                            <input type="text" name="baslik" id="baslik" class="form-control" required
+                              placeholder="Örn: 2025 Erasmus Başvuruları Başlıyor"
+                              style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px;">
+                          </div>
+
+                          <div class="form-group">
+                            <label for="alicilar" style="font-weight: 600; margin-bottom: 5px; display: block;">Alıcı
+                              E-posta Adresleri (Manuel Giriş)</label>
+                            <small style="color: #666; margin-bottom: 10px; display: block;">Rehberdeki seçimlerinize ek
+                              olarak göndermek istediğiniz adresleri buraya yazabilirsiniz.</small>
+                            <textarea name="alicilar" id="alicilar" rows="3" class="form-control"
+                              placeholder="ogrenci1@kocaelisaglik.edu.tr, harici_kisi@gmail.com"
+                              style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace;"></textarea>
+                          </div>
+
+                          <!-- Gizli alıcılar bölümünü kaldırdık, çünkü artık doğrudan textarea içine yazdıracağız -->
+
+                          <div class="form-group">
+                            <label style="font-weight: 600; margin-bottom: 5px; display: block;">Duyuru İçeriği</label>
+                            <div id="editor-container" style="height: 250px; background: #fff;"></div>
+                            <textarea name="icerik" id="icerik-hidden" style="display:none;"></textarea>
+                          </div>
+
+                          <div class="form-group"
+                            style="margin-top: 10px; padding: 15px; background: #f9fbff; border: 1px dashed #b8cff1; border-radius: 4px;">
+                            <label for="ekler" style="font-weight: 600; margin-bottom: 5px; display: block;">Dosya
+                              Ekleri (İsteğe Bağlı)</label>
+                            <small style="color: #666; margin-bottom: 10px; display: block;">PDF, JPG, PNG vb. dosyaları
+                              e-postaya ek (attachment) olarak gönderebilirsiniz. Toplam en fazla 10 dosya (Her biri max
+                              10MB).</small>
+                            <input type="file" name="ekler" id="ekler" multiple class="form-control"
+                              style="width: 100%; padding: 5px;">
+                          </div>
+
+                          <div style="text-align: right; margin-top: 10px;">
+                            <button type="submit" class="btn btn-primary" onclick="return confirmSend()"
+                              style="padding: 10px 20px; font-weight: bold;">
+                              Gönder ve Kaydet
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    </div>
+
+                    <!-- Sağ Taraf: Adres Defteri -->
+                    <div class="panel" style="flex: 1; min-width: 300px;">
+                      <div class="panel-header" style="background: #f0f7ff;">
+                        <h2 style="color: #0056b3;">📖 Adres Defteri</h2>
+                      </div>
+                      <div class="panel-body">
+
+                        <!-- Mail Ekleme Formu -->
+                        <form action="/ortak-duyurular/kisi-ekle" method="POST"
+                          style="margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #eee;">
+                          <h4 style="margin-top:0; margin-bottom: 10px; font-size: 1em;">Yeni Mail Kaydet</h4>
+                          <input type="text" name="ad_soyad" required placeholder="Başlık (Örn: 2025 Öğrencileri)"
+                            style="width: 100%; padding: 8px; margin-bottom: 5px; border: 1px solid #ddd; border-radius: 4px;">
+                          <textarea name="email" required placeholder="E-posta Adresleri (Virgül veya alt alta)" rows="3"
+                            style="width: 100%; padding: 8px; margin-bottom: 5px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace;"></textarea>
+                          <button type="submit" class="btn btn-primary btn-sm"
+                            style="width: 100%; margin-top: 5px;">Kaydet</button>
+                        </form>
+
+                        <!-- Kayıtlı Mailler Listesi -->
+                        <h4 style="margin-top:0; margin-bottom: 10px; font-size: 1em;">Kayıtlı Mailler (Duyuru için
+                          seçin)</h4>
+                        <div
+                          style="max-height: 400px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px; padding: 10px; background: #fafafa;">
+                          <% if (!kisiler || kisiler.length===0) { %>
+                            <p class="text-muted" style="font-size: 0.9em; text-align: center;">Kayıtlı mail bulunmuyor.
+                            </p>
+                            <% } else { %>
+                              <!-- Tümünü Seç butonu -->
+                              <label
+                                style="display: block; margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px solid #ddd; font-weight: bold; cursor: pointer;">
+                                <input type="checkbox" id="selectAllContacts" onclick="toggleAllContacts(this)"> Tümünü
+                                Seç
+                              </label>
+                              <% kisiler.forEach(k=> { %>
+                                <div
+                                  style="display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #f0f0f0;">
+                                  <label
+                                    style="flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9em;">
+                                    <!-- Checkboxlar, Javascript ile ana forma eklenecek -->
+                                    <input type="checkbox" class="contact-checkbox" value="<%= k.email %>"
+                                      data-name="<%= k.ad_soyad %>" onchange="handleCheckbox(this)">
+                                    <div>
+                                      <strong>
+                                        <%= k.ad_soyad %>
+                                      </strong><br>
+                                      <span style="color: #666; font-size: 0.9em;">
+                                        <%= k.email %>
+                                      </span>
+                                    </div>
+                                  </label>
+                                  <form action="/ortak-duyurular/kisi-sil/<%= k.id %>" method="POST" style="margin: 0;">
+                                    <button type="submit" class="btn btn-danger btn-sm"
+                                      style="padding: 2px 5px; font-size: 0.75em;"
+                                      onclick="return confirm('Silmek istediğinize emin misiniz?')"
+                                      title="Sil">X</button>
+                                  </form>
+                                </div>
+                                <% }) %>
+                                  <% } %>
+                        </div>
+                        <p style="font-size: 0.85em; color: #666; margin-top: 10px;">Seçtiğiniz mailler, sol taraftaki
+                          manuel girişlerinize ek olarak alıcı listesine dahil edilir.</p>
+
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="panel" style="margin-top: 40px;">
+                    <div class="panel-header">
+                      <h2>Geçmiş Ortak Duyurular</h2>
+                    </div>
+                    <div class="panel-body">
+                      <% if (!rows || rows.length===0) { %>
+                        <p class="text-muted">Henüz gönderilmiş bir ortak duyuru bulunmuyor.</p>
+                        <% } else { %>
+                          <div class="table-responsive">
+                            <table class="table" style="width: 100%; border-collapse: collapse;">
+                              <thead>
+                                <tr style="border-bottom: 2px solid #eee; text-align: left;">
+                                  <th style="padding: 12px 8px;">Tarih</th>
+                                  <th style="padding: 12px 8px;">Başlık</th>
+                                  <th style="padding: 12px 8px;">Gönderen</th>
+                                  <th style="padding: 12px 8px;">Dosya Ekleri</th>
+                                  <th style="padding: 12px 8px;">Alıcı Sayısı</th>
+                                  <th style="padding: 12px 8px; text-align: right;">İşlem</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <% rows.forEach(d=> { %>
+                                  <% const date=new Date(d.created_at).toLocaleString('tr-TR', { dateStyle: 'short' ,
+                                    timeStyle: 'short' }); const aliciList=d.alicilar.split(','); let eklerRender='' ;
+                                    if (d.ekler) { try { const parsedEkler=JSON.parse(d.ekler); if (parsedEkler.length>
+                                    0) {
+                                    eklerRender = parsedEkler.map(e => `<a href="${e.path}" target="_blank"
+                                      style="font-size: 0.85em; display:block;">📎 ${e.originalname}</a>`).join('');
+                                    }
+                                    } catch(e) {}
+                                    }
+                                    %>
+                                    <tr style="border-bottom: 1px solid #eee;">
+                                      <td style="padding: 12px 8px; white-space: nowrap;">
+                                        <%= date %>
+                                      </td>
+                                      <td style="padding: 12px 8px; font-weight: 500;">
+                                        <%= d.baslik %>
+                                      </td>
+                                      <td style="padding: 12px 8px;">
+                                        <div style="font-size: 0.9em;">
+                                          <%= d.ekleyen_ad || 'Bilinmiyor' %>
+                                        </div>
+                                        <div style="font-size: 0.8em; color: #666;">
+                                          <%= d.ekleyen_eposta || '' %>
+                                        </div>
+                                      </td>
+                                      <td style="padding: 12px 8px;">
+                                        <%- eklerRender
+                                          || '<span class="text-muted" style="font-size:0.85em;">Yok</span>' %>
+                                      </td>
+                                      <td style="padding: 12px 8px; font-size: 0.9em;" title="<%= d.alicilar %>">
+                                        <strong>
+                                          <%= aliciList.length %> kişi
+                                        </strong>
+                                      </td>
+                                      <td style="padding: 12px 8px; text-align: right;">
+                                        <form action="/ortak-duyurular/<%= d.id %>/sil" method="POST"
+                                          style="display:inline;">
+                                          <button type="submit" class="btn btn-danger btn-sm"
+                                            onclick="return confirm('Bu duyuru kaydını silmek istediğinize emin misiniz? (Gönderilen e-postalar geri alınamaz)')">Sil</button>
+                                        </form>
+                                      </td>
+                                    </tr>
+                                    <% }) %>
+                              </tbody>
+                            </table>
+                          </div>
+                          <% } %>
+                    </div>
+                  </div>
+
+    </div>
+
+    <!-- Quill.js JS -->
+    <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+    <script>
+      // Checkbox işaretlendiğinde doğrudan textarea içine ekle/çıkar
+      function handleCheckbox(cb) {
+        const textarea = document.getElementById('alicilar');
+        const emailsFromCheckbox = cb.value.split(/[,;\n]+/).map(e => e.trim()).filter(e => e.length > 0);
+        
+        let currentText = textarea.value.trim();
+        let currentEmails = currentText.split(/[,;\n]+/).map(e => e.trim()).filter(e => e.length > 0);
+
+        if (cb.checked) {
+          emailsFromCheckbox.forEach(email => {
+            if (!currentEmails.includes(email)) {
+              currentEmails.push(email);
+            }
+          });
+        } else {
+          emailsFromCheckbox.forEach(email => {
+            currentEmails = currentEmails.filter(e => e !== email);
+          });
+        }
+        textarea.value = currentEmails.join('\n') + (currentEmails.length > 0 ? '\n' : '');
+      }
+
+      function toggleAllContacts(source) {
+        const checkboxes = document.querySelectorAll('.contact-checkbox');
+        checkboxes.forEach(cb => {
+          if (cb.checked !== source.checked) {
+            cb.checked = source.checked;
+            handleCheckbox(cb);
+          }
+        });
+      }
+
+      // Quill editörünü başlat
+      var quill = new Quill('#editor-container', {
+        theme: 'snow',
+        placeholder: 'Duyuru içeriğinizi buraya yazın...',
+        modules: {
+          toolbar: [
+            [{ 'header': [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ 'color': [] }, { 'background': [] }],
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            ['link', 'image'],
+            ['clean']
+          ]
+        }
+      });
+
+      // Form gönderilirken Quill içeriğini textarea'ya aktar
+      var form = document.getElementById('duyuruForm');
+      form.onsubmit = function () {
+        // HTML formatında içeriği al ve gizli inputa at
+        var hiddenInput = document.getElementById('icerik-hidden');
+        hiddenInput.value = quill.root.innerHTML;
+
+        // Boş gönderimi engelle
+        if (quill.getText().trim().length === 0 && !quill.root.innerHTML.includes('<img')) {
+          alert("Lütfen bir içerik girin.");
+          return false;
+        }
+        return true;
+      };
+
+      function confirmSend() {
+        return confirm('Bu duyuru girilen e-posta adreslerine gönderilecektir. Onaylıyor musunuz?');
+      }
+    </script>
+
+    <style>
+      .btn {
+        display: inline-block;
+        cursor: pointer;
+        border: none;
+        border-radius: 4px;
+      }
+
+      .btn-primary {
+        background: #0056b3;
+        color: #fff;
+      }
+
+      .btn-primary:hover {
+        background: #004494;
+      }
+
+      .btn-danger {
+        background: #dc3545;
+        color: #fff;
+        padding: 5px 10px;
+      }
+
+      .btn-danger:hover {
+        background: #c82333;
+      }
+
+      .btn-sm {
+        font-size: 0.85em;
+      }
+
+      .text-muted {
+        color: #6c757d;
+      }
+
+      .alert {
+        padding: 10px 15px;
+        border-radius: 4px;
+        margin-bottom: 20px;
+      }
+
+      .alert-danger {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+
+      .alert-success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+
+      .panel {
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+      }
+
+      .panel-header {
+        background: #f8f9fa;
+        padding: 15px 20px;
+        border-bottom: 1px solid #eaeaea;
+      }
+
+      .panel-header h2 {
+        margin: 0;
+        font-size: 1.25em;
+        color: #333;
+      }
+
+      .panel-body {
+        padding: 20px;
+      }
+
+      body {
+        background-color: #f4f6f9;
+      }
+    </style>
+
+    <%- include('partials/footer') %>

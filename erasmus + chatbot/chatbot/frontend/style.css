@@ -1,0 +1,688 @@
+/* Genel Sıfırlamalar ve Font Ayarları */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    /* Geri kalan sayfa içeriğini simüle etmek için hafif bir arka plan rengi */
+    background-color: #f4f7f6;
+}
+
+/* Sağ Alttaki Yüzen Buton (Floating Action Button) */
+.chatbot-toggle-btn {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%);
+    color: white;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chatbot-toggle-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Chat Paneli (Sohbet Penceresi) */
+.chatbot-panel {
+    position: fixed;
+    bottom: 105px;
+    right: 25px;
+    width: 380px;
+    max-width: calc(100vw - 40px);
+    height: 550px;
+    max-height: calc(100vh - 130px);
+    background-color: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 9999;
+    transform-origin: bottom right;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+    border: 1px solid #eaeaea;
+}
+
+/* Panel Kapalıyken (Animasyon İçin) */
+.chatbot-panel.hidden {
+    transform: scale(0.6) translateY(50px);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Başlık (Header) Tasarımı */
+.chatbot-header {
+    background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%);
+    color: white;
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.header-actions {
+    display: flex;
+    gap: 15px;
+}
+
+.header-actions button {
+    background: transparent;
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-size: 18px;
+    transition: opacity 0.2s;
+}
+
+.header-actions button:hover {
+    opacity: 0.7;
+}
+
+/* Mesajların Kaydırılabilir Alanı */
+.chatbot-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background-color: #f7f9fa;
+}
+
+/* Genel Mesaj Balonu Yapısı */
+.message {
+    max-width: 85%;
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.message-content {
+    padding: 12px 16px;
+    border-radius: 18px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    word-wrap: break-word;
+}
+
+/* Kullanıcının Mesajı (Sağa Yaslı) */
+.user-message {
+    align-self: flex-end;
+}
+
+.user-message .message-content {
+    background-color: #4e4376;
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+/* Botun Mesajı (Sola Yaslı) */
+.bot-message {
+    align-self: flex-start;
+}
+
+.bot-message .message-content {
+    background-color: #ffffff;
+    color: #333;
+    border: 1px solid #e0e0e0;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+}
+
+/* Bot Mesajındaki Markdown Elemanlarını Güzelleştirme */
+.bot-message .message-content p { margin-bottom: 10px; }
+.bot-message .message-content p:last-child { margin-bottom: 0; }
+.bot-message .message-content strong { color: #222; }
+.bot-message .message-content a { color: #2b5876; text-decoration: none; }
+.bot-message .message-content a:hover { text-decoration: underline; }
+.bot-message .message-content ul, .bot-message .message-content ol { padding-left: 20px; margin-bottom: 10px; }
+.bot-message .message-content code { background-color: rgba(0,0,0,0.05); padding: 2px 4px; border-radius: 4px; font-family: monospace; }
+.bot-message .message-content pre { background-color: #2b2b2b; color: #f8f8f2; padding: 12px; border-radius: 8px; overflow-x: auto; margin-bottom: 10px; }
+.bot-message .message-content pre code { background-color: transparent; padding: 0; }
+
+/* Kaynak PDF İsimleri (Sources) Gösterimi */
+.message-sources {
+    font-size: 11px;
+    color: #888;
+    margin-top: 6px;
+    margin-left: 6px;
+}
+
+/* Sistem Mesajları (Ortada, İtalik) */
+.system-message {
+    align-self: center;
+    max-width: 90%;
+}
+.system-message .message-content {
+    background-color: transparent;
+    color: #888;
+    font-size: 12px;
+    font-style: italic;
+    text-align: center;
+    padding: 5px;
+    border: none;
+    box-shadow: none;
+}
+
+/* Yazıyor... (Typing) İndikatörü Animasyonu */
+.typing-indicator {
+    display: flex;
+    gap: 5px;
+    padding: 12px 16px;
+    background-color: #ffffff;
+    border: 1px solid #e0e0e0;
+    border-radius: 18px;
+    border-bottom-left-radius: 4px;
+    align-self: flex-start;
+    width: fit-content;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+}
+
+.typing-dot {
+    width: 8px;
+    height: 8px;
+    background-color: #a0a0a0;
+    border-radius: 50%;
+    animation: typing 1.4s infinite ease-in-out both;
+}
+
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+.typing-dot:nth-child(3) { animation-delay: 0s; }
+
+@keyframes typing {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+}
+
+/* Kullanıcı Metin Giriş Alanı (Footer) */
+.chatbot-input-area {
+    display: flex;
+    padding: 15px;
+    background-color: white;
+    border-top: 1px solid #eee;
+    gap: 12px;
+    align-items: center;
+}
+
+.chatbot-input-area input {
+    flex: 1;
+    padding: 12px 18px;
+    border: 1px solid #ddd;
+    border-radius: 25px;
+    outline: none;
+    font-size: 14px;
+    background-color: #f9f9f9;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.chatbot-input-area input:focus {
+    border-color: #4e4376;
+    background-color: #ffffff;
+}
+
+.chatbot-input-area button {
+    background-color: #4e4376;
+    color: white;
+    border: none;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.chatbot-input-area button:hover {
+    background-color: #2b5876;
+    transform: scale(1.05);
+}
+
+.char-counter {
+    text-align: right;
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.4);
+    padding: 2px 12px 4px;
+    transition: color 0.2s;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EKRAN GEÇİŞ SİSTEMİ
+   ═══════════════════════════════════════════════════════════ */
+
+.faq-screen,
+.chat-screen {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.faq-screen.hidden,
+.chat-screen.hidden {
+    display: none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FAQ EKRANI
+   ═══════════════════════════════════════════════════════════ */
+
+.faq-intro {
+    padding: 24px 20px 16px;
+    text-align: center;
+    background: linear-gradient(180deg, #f0eeff 0%, #f7f9fa 100%);
+    border-bottom: 1px solid #eaeaea;
+}
+
+.faq-intro-icon {
+    font-size: 36px;
+    color: #4e4376;
+    margin-bottom: 10px;
+    display: block;
+}
+
+.faq-intro-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #2b2b2b;
+    margin-bottom: 4px;
+}
+
+.faq-intro-subtitle {
+    font-size: 12.5px;
+    color: #888;
+}
+
+/* Accordion soru listesi */
+.faq-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 0;
+    background: #f7f9fa;
+}
+
+.faq-item {
+    border-bottom: 1px solid #ebebeb;
+    overflow: hidden;
+}
+
+.faq-item-question {
+    width: 100%;
+    background: white;
+    border: none;
+    padding: 14px 20px;
+    text-align: left;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #2b2b2b;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    transition: background-color 0.18s;
+}
+
+.faq-item-question:hover {
+    background-color: #f3f0ff;
+    color: #4e4376;
+}
+
+.faq-item-question .faq-chevron {
+    font-size: 11px;
+    color: #aaa;
+    flex-shrink: 0;
+    transition: transform 0.25s ease;
+}
+
+.faq-item.open .faq-item-question {
+    color: #4e4376;
+    background-color: #f3f0ff;
+}
+
+.faq-item.open .faq-chevron {
+    transform: rotate(180deg);
+    color: #4e4376;
+}
+
+.faq-item-answer {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease, padding 0.25s ease;
+    background-color: #fdfcff;
+    font-size: 13px;
+    color: #444;
+    line-height: 1.6;
+    padding: 0 20px;
+    border-left: 3px solid #4e4376;
+}
+
+.faq-item.open .faq-item-answer {
+    max-height: 300px;
+    padding: 12px 20px;
+}
+
+/* "Soruyu bulamadım" butonu */
+.faq-not-found {
+    padding: 16px 16px 20px;
+    background: white;
+    border-top: 1px solid #eee;
+    display: flex;
+    justify-content: center;
+}
+
+.go-to-chat-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%);
+    color: white;
+    border: none;
+    padding: 13px 20px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: opacity 0.2s, transform 0.2s;
+    box-shadow: 0 3px 12px rgba(78, 67, 118, 0.3);
+}
+
+.go-to-chat-btn:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+
+.go-to-chat-btn .fa-arrow-right {
+    margin-left: auto;
+    font-size: 12px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CHAT EKRANI — Geri Bar
+   ═══════════════════════════════════════════════════════════ */
+
+.chat-back-bar {
+    background: #f7f9fa;
+    border-bottom: 1px solid #eee;
+    padding: 8px 14px;
+}
+
+.back-to-faq-btn {
+    background: none;
+    border: none;
+    color: #4e4376;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: background 0.18s;
+}
+
+.back-to-faq-btn:hover {
+    background: #eee8ff;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   AYARLAR MODALİ
+   ═══════════════════════════════════════════════════════════ */
+
+.settings-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(3px);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    transition: opacity 0.2s;
+}
+
+.settings-modal-overlay.hidden {
+    display: none;
+}
+
+.settings-modal {
+    background: white;
+    border-radius: 18px;
+    width: 100%;
+    max-width: 430px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    animation: modalSlideIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes modalSlideIn {
+    from { opacity: 0; transform: scale(0.9) translateY(20px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.settings-modal-header {
+    background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%);
+    color: white;
+    padding: 18px 22px;
+    border-radius: 18px 18px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.settings-modal-header h2 {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.settings-close-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+}
+
+.settings-close-btn:hover {
+    background: rgba(255,255,255,0.35);
+}
+
+/* Yeni soru ekleme formu */
+.settings-add-form {
+    padding: 20px 22px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.settings-add-form h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.settings-add-form input,
+.settings-add-form textarea {
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+    color: #333;
+}
+
+.settings-add-form input:focus,
+.settings-add-form textarea:focus {
+    border-color: #4e4376;
+}
+
+.settings-add-btn {
+    background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%);
+    color: white;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: opacity 0.2s;
+}
+
+.settings-add-btn:hover {
+    opacity: 0.88;
+}
+
+.settings-divider {
+    height: 1px;
+    background: #f0f0f0;
+    margin: 0 22px;
+}
+
+.settings-list-header {
+    padding: 14px 22px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.settings-list-header h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.faq-count-badge {
+    background: #ede9ff;
+    color: #4e4376;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+
+/* Mevcut sorular listesi (settings içinde) */
+.settings-faq-list {
+    padding: 0 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.settings-faq-item {
+    background: #f9f9f9;
+    border: 1px solid #ebebeb;
+    border-radius: 10px;
+    padding: 11px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.settings-faq-item-text {
+    flex: 1;
+    font-size: 13px;
+    color: #333;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.settings-faq-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.settings-faq-edit-btn,
+.settings-faq-delete-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    padding: 2px 4px;
+    border-radius: 5px;
+    transition: color 0.2s, background 0.2s;
+}
+
+.settings-faq-edit-btn {
+    color: #888;
+}
+
+.settings-faq-edit-btn:hover {
+    color: #4e4376;
+    background: #f0eeff;
+}
+
+.settings-faq-delete-btn {
+    color: #ccc;
+}
+
+.settings-faq-delete-btn:hover {
+    color: #e74c3c;
+    background: #fff0f0;
+}
+
+.settings-empty-state {
+    text-align: center;
+    color: #bbb;
+    font-size: 13px;
+    padding: 16px 0;
+}

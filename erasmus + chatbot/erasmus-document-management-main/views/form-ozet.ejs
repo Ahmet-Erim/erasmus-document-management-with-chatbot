@@ -1,0 +1,230 @@
+<%- include('partials/head', { title: sablon.ad + ' — Yanıt Özeti' }) %>
+<%- include('partials/topbar') %>
+<!-- Chart.js Kütüphanesi -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  .ozet-card {
+    background: #fff;
+    border: 1px solid var(--kenar, #e2e8f0);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .ozet-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--yesil-koyu, #1e293b);
+  }
+  .ozet-subtitle {
+    font-size: 13px;
+    color: var(--metin-soluk, #64748b);
+    margin-bottom: 16px;
+  }
+  .text-list {
+    max-height: 250px;
+    overflow-y: auto;
+    border: 1px solid var(--kenar, #e2e8f0);
+    border-radius: 6px;
+    background: #f8fafc;
+  }
+  .text-list-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--kenar, #e2e8f0);
+    font-size: 14px;
+  }
+  .text-list-item:last-child {
+    border-bottom: none;
+  }
+  .chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  /* Satır sığmayan etiketler için canvas taşımasını engellemek adına */
+  canvas {
+    max-width: 100%;
+  }
+</style>
+
+<div class="container wide" style="max-width: 900px;">
+  <div class="flex-between" style="margin-bottom:14px">
+    <a href="/hareketlilik/<%= mobility.id %>" class="btn btn-sm btn-outline">← Hareketliliğe Dön</a>
+  </div>
+
+  <div class="mobility-header" style="margin-bottom:6px"><%= mobilityTitle(mobility) %></div>
+  <h1 class="page-title" style="margin-bottom:4px">📊 <%= sablon.ad %> — Yanıtlar</h1>
+  <% if (sablon.aciklama) { %><p class="page-sub"><%= sablon.aciklama %></p><% } %>
+  <p class="hint" style="margin-bottom:18px">
+    Toplam <strong><%= yanitSayisi %></strong> yanıt gönderildi.
+  </p>
+
+  <div style="border-bottom: 1px solid var(--kenar); margin-bottom: 24px; display: flex; gap: 16px;">
+    <a href="/hareketlilik/<%= mobility.id %>/form/<%= sablon.id %>/ozet" 
+       style="padding: 10px 16px; color: var(--yesil-koyu); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--yesil-koyu);">Özet</a>
+    <a href="/hareketlilik/<%= mobility.id %>/form/<%= sablon.id %>/yanitlar" 
+       style="padding: 10px 16px; color: var(--metin-soluk); font-weight: 500; text-decoration: none; border-bottom: 2px solid transparent;">Bireysel Yanıtlar</a>
+  </div>
+
+  <% 
+    // Ön tanımlı renk paleti (Google Forms benzeri)
+    const chartColors = [
+      '#4285F4', '#DB4437', '#F4B400', '#0F9D58', '#AB47BC', '#00ACC1', '#FF7043', '#9E9D24', '#5C6BC0', '#EC407A'
+    ];
+  %>
+
+  <div id="ozet-container">
+    <% sorular.forEach(function(s) { 
+         const data = ozetData[s.id];
+         if (!data) return;
+    %>
+      <div class="ozet-card">
+        <div class="ozet-title"><%= s.soru_metni %></div>
+        
+        <% if (['kisa_yanit', 'paragraf', 'tarih'].includes(s.tur)) { %>
+          <div class="ozet-subtitle"><%= data.yanitlar.length %> yanıt</div>
+          <% if (data.yanitlar.length > 0) { %>
+            <div class="text-list">
+              <% data.yanitlar.forEach(function(y) { %>
+                <div class="text-list-item"><%= y %></div>
+              <% }); %>
+            </div>
+          <% } else { %>
+            <div class="hint">Henüz yanıt yok.</div>
+          <% } %>
+
+        <% } else if (['coktan_secmeli', 'dogrusal_olcek', 'acilir_menu', 'onay_kutulari'].includes(s.tur)) { %>
+          <% 
+            const labels = Object.keys(data.stat);
+            const counts = Object.values(data.stat);
+            const total = counts.reduce((a, b) => a + b, 0);
+          %>
+          <div class="ozet-subtitle"><%= total %> yanıt</div>
+          <% if (total > 0) { %>
+            <div class="chart-container">
+              <canvas id="chart_<%= s.id %>"></canvas>
+            </div>
+            <script>
+              document.addEventListener("DOMContentLoaded", function() {
+                var ctx = document.getElementById('chart_<%= s.id %>').getContext('2d');
+                new Chart(ctx, {
+                  type: 'pie',
+                  data: {
+                    labels: <%- JSON.stringify(labels) %>,
+                    datasets: [{
+                      data: <%- JSON.stringify(counts) %>,
+                      backgroundColor: <%- JSON.stringify(chartColors) %>,
+                      borderWidth: 1
+                    }]
+                  },
+                  options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                      legend: { position: 'right' }
+                    }
+                  }
+                });
+              });
+            </script>
+          <% } else { %>
+            <div class="hint">Henüz yanıt yok.</div>
+          <% } %>
+
+        <% } else if (s.tur === 'coktan_secmeli_tablo' || s.tur === 'onay_kutusu_tablosu') { %>
+          <% 
+             const rows = Object.keys(data.stat);
+             let colsSet = new Set();
+             rows.forEach(r => Object.keys(data.stat[r]).forEach(c => colsSet.add(c)));
+             const cols = Array.from(colsSet);
+             
+             const datasets = cols.map((col, i) => {
+               return {
+                 label: col,
+                 backgroundColor: chartColors[i % chartColors.length],
+                 maxBarThickness: 16, // İnce, minimalist
+                 borderRadius: 2,
+                 data: rows.map(r => data.stat[r][col] || 0)
+               };
+             });
+
+             // Metni böl (daha uzun tutalım ki tek satırda daha çok yer kaplasın)
+             const chunkText = (text, length) => {
+               if (text.length <= length) return text;
+               const words = text.split(' ');
+               const chunks = [];
+               let current = '';
+               words.forEach(word => {
+                 if ((current + word).length > length) {
+                   if (current) chunks.push(current.trim());
+                   current = word + ' ';
+                 } else {
+                   current += word + ' ';
+                 }
+               });
+               if (current) chunks.push(current.trim());
+               return chunks;
+             };
+             const wrappedRows = rows.map(r => chunkText(r, 80)); // Metinler daha geniş
+             const chartHeight = Math.max(300, rows.length * 45); // Yükseklik daha kompakt
+          %>
+          <div class="ozet-subtitle">Tablo Dağılımı</div>
+          <% if (rows.length > 0 && cols.length > 0) { %>
+            <div class="chart-container" style="height: <%= chartHeight %>px; width: 100%;">
+              <canvas id="chart_<%= s.id %>"></canvas>
+            </div>
+            <script>
+              document.addEventListener("DOMContentLoaded", function() {
+                var ctx = document.getElementById('chart_<%= s.id %>').getContext('2d');
+                new Chart(ctx, {
+                  type: 'bar',
+                  data: {
+                    labels: <%- JSON.stringify(wrappedRows) %>,
+                    datasets: <%- JSON.stringify(datasets) %>
+                  },
+                  options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                      mode: 'index',
+                      axis: 'y',
+                      intersect: false
+                    },
+                    plugins: {
+                      legend: { position: 'top' }
+                    },
+                    scales: {
+                      x: { 
+                        stacked: true,
+                        display: false // Alt kısımdaki gereksiz çizgileri ve sayıları tamamen gizle
+                      },
+                      y: { 
+                        stacked: true,
+                        grid: { display: false },
+                        ticks: { font: { size: 13 } },
+                        afterFit: function(scale) {
+                          // Yazıların ekranın çok daha büyük bir bölümünü kaplamasını sağla
+                          // Böylece çubuklar sağ tarafta küçük bir alana sıkışacak
+                          scale.width = window.innerWidth > 768 ? 450 : 200;
+                        }
+                      }
+                    }
+                  }
+                });
+              });
+            </script>
+          <% } else { %>
+            <div class="hint">Henüz yanıt yok.</div>
+          <% } %>
+        <% } %>
+      </div>
+    <% }); %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

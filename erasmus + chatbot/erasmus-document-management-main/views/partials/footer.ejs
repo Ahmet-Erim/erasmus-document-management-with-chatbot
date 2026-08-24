@@ -1,0 +1,16 @@
+  <script src="/public/js/app.js"></script>
+
+  <!-- RAG Chatbot Widget Entegrasyonu -->
+  <script src="/public/js/chatbot-widget.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        if (window.initRagChatbot) {
+            window.initRagChatbot({ 
+                apiUrl: '/chatbot-proxy',
+                isAdmin: <%= (currentUser && (currentUser.role === 'admin' || currentUser.role === 'coordinator')) ? 'true' : 'false' %>
+            });
+        }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,817 @@
+<%- include('partials/head', { title: 'Hareketlilik Tablosu' }) %>
+<%- include('partials/topbar') %>
+<%
+  var showDivider = preDocs.length > 0 && normalDocs.length > 0;
+  var dividerMsg = 'Gitmeden önce belgelerini tamamlayıp onaylatmadan döndükten sonra adımına geçemezsiniz.';
+  var hareketlilikFormlari = typeof mobilityFormlar !== 'undefined' ? mobilityFormlar : [];
+%>
+<div class="container wide">
+  <div class="flex-between" style="margin-bottom:14px">
+    <a href="<%= homeUrl %>" class="btn btn-sm btn-outline">← Geri</a>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span class="tag">
+      📋 Gitmeden Önce: <%= formatDateTR(mobility.yukleme_baslangic) %> - <%= formatDateTR(mobility.yukleme_bitis) %>
+      <% if (uploadOpenOncesi) { %>(Açık)<% } else { %>(Kapalı)<% } %>
+    </span>
+    <% if (mobility.yukleme_baslangic_normal) { %>
+    <span class="tag">
+      📋 Döndükten Sonra: <%= formatDateTR(mobility.yukleme_baslangic_normal) %> - <%= formatDateTR(mobility.yukleme_bitis_normal) %>
+      <% if (uploadOpenNormal) { %>(Açık)<% } else { %>(Kapalı)<% } %>
+    </span>
+    <% } %>
+      <% if (canManage) { %>
+        <a class="btn btn-sm btn-outline" href="/hareketlilik/<%= mobility.id %>/duzenle">✏️ Düzenle</a>
+        <button type="button" class="btn btn-sm btn-danger" id="sil-ac">🗑 Hareketliliği Sil</button>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="mobility-header"><%= mobilityTitle(mobility) %></div>
+
+  <% if (msg) { %><div class="alert alert-success"><%= msg %></div><% } %>
+  <% if (err) { %><div class="alert alert-error"><%= err %></div><% } %>
+  <% if (!canManage && !uploadOpen) { %>
+    <div class="alert alert-info">Belge yükleme dönemi <%= new Date().toISOString().slice(0,10) < mobility.yukleme_baslangic ? 'henüz başlamadı' : 'sona erdi' %>. Bu dönemde yeni belge yükleyemezsiniz.</div>
+  <% } %>
+
+  <% if (canManage) { %>
+  <div class="card table-card">
+    <div class="table-scroll">
+      <table class="data grouped">
+        <thead>
+          <%# 1. satır: grup başlıkları %>
+          <tr>
+            <th rowspan="2">Kullanıcı</th>
+            <% if (preDocs.length) { %>
+              <th colspan="<%= preDocs.length %>" class="grp grp-pre">Gitmeden Önce</th>
+            <% } %>
+            <% if (showDivider) { %>
+              <th rowspan="2" class="divider-head"></th>
+            <% } %>
+            <% if (normalDocs.length) { %>
+              <th colspan="<%= normalDocs.length %>" class="grp grp-normal">Döndükten Sonra</th>
+            <% } %>
+            <% if (canManage) { %>
+              <th rowspan="2" class="zip-col-head">Belgeler<br>(ZIP)</th>
+            <% } %>
+          </tr>
+          <%# 2. satır: belge adları + açıklama düzenleme %>
+          <tr>
+            <% function docHead(d) { %>
+              <th class="doc-head">
+                <div class="doc-head-name"><%- docNameHtml(d.ad) %></div>
+                <% if (d.aciklama) { %><div class="doc-aciklama-show"><%= d.aciklama %></div><% } %>
+                <form method="POST" action="/hareketlilik/<%= mobility.id %>/belge/<%= d.id %>/aciklama" class="doc-aciklama-form">
+                  <textarea name="aciklama" rows="5" placeholder="Açıklama yazın..."><%= d.aciklama || '' %></textarea>
+                  <button type="submit" class="btn btn-sm">Kaydet</button>
+                </form>
+              </th>
+            <% } %>
+            <% preDocs.forEach(docHead); %>
+            <% normalDocs.forEach(docHead); %>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (users.length === 0) { %>
+            <tr><td colspan="<%= documents.length + (showDivider ? 2 : 1) + (canManage ? 1 : 0) %>" class="muted text-center">Kullanıcı yok.</td></tr>
+          <% } %>
+          <% users.forEach(function (u, ui) { var preOk = preApprovedByUser[u.id]; %>
+            <tr>
+              <td><%= u.full_name || u.email %></td>
+
+              <%# Zorunlu belgeler (her zaman erişilebilir) %>
+              <% preDocs.forEach(function (d) { var sub = (subMap[u.id] || {})[d.id]; %>
+                <td><%- include('partials/doc-cell', { sub: sub, d: d, u: u, locked: false }) %></td>
+              <% }); %>
+
+              <%# Dikey ayraç + uyarı (ilk satırda tüm satırları kaplar) %>
+              <% if (showDivider && ui === 0) { %>
+                <td class="divider-cell" rowspan="<%= users.length %>">
+                  <div class="divider-text"><%= dividerMsg %></div>
+                </td>
+              <% } %>
+
+              <%# Ön onay gerekmeyen belgeler (kullanıcı için kilitli olabilir) %>
+              <% normalDocs.forEach(function (d) { var sub = (subMap[u.id] || {})[d.id];
+                   var locked = !canManage && !preOk; %>
+                <td><%- include('partials/doc-cell', { sub: sub, d: d, u: u, locked: locked }) %></td>
+              <% }); %>
+
+              <%# ZIP indir — yalnız koordinatör/admin; tüm belgeler onaylıysa aktif %>
+              <% if (canManage) { %>
+                <td class="zip-cell">
+                  <% if (allApprovedByUser[u.id]) { %>
+                    <div style="display:flex; flex-direction:column; gap:4px">
+                      <a class="btn btn-sm" href="/hareketlilik/<%= mobility.id %>/kullanici/<%= u.id %>/zip">⬇ ZIP indir</a>
+                      <a class="btn btn-sm btn-outline" href="/hareketlilik/<%= mobility.id %>/kullanici/<%= u.id %>/pdf">📄 Tek PDF</a>
+                    </div>
+                  <% } else { %>
+                    <span class="muted" style="font-size:12px">Tüm belgeler onaylanınca</span>
+                  <% } %>
+                </td>
+              <% } %>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <% } else { %>
+  <%# ---- ÖĞRENCİ GÖRÜNÜMÜ: belgeler satır, durum sütun (transpoze) ---- %>
+  <div class="card table-card">
+    <div class="table-scroll">
+      <table class="data ogrenci-tablo">
+        <thead>
+          <tr><th>Belge</th><th>Açıklamalar</th><th>Durum</th></tr>
+        </thead>
+        <tbody>
+          <% var u = users[0]; var preOk = u ? preApprovedByUser[u.id] : false; %>
+          <% if (!u) { %>
+            <tr><td colspan="3" class="muted text-center">Kayıt bulunamadı.</td></tr>
+          <% } %>
+          <% if (u && preDocs.length) { %>
+            <tr><td colspan="3" class="grp-row grp-pre">Gitmeden Önce</td></tr>
+            <% preDocs.forEach(function (d) { var sub = (subMap[u.id] || {})[d.id]; %>
+              <tr>
+                <td class="doc-name-cell"><%- docNameHtml(d.ad) %></td>
+                <td class="doc-aciklama-cell"><%= d.aciklama || '' %></td>
+                <td><%- include('partials/doc-cell', { sub: sub, d: d, u: u, locked: false }) %></td>
+              </tr>
+            <% }); %>
+          <% } %>
+          <% if (u && showDivider) { %>
+            <tr><td colspan="3" class="divider-row"><%= dividerMsg %></td></tr>
+          <% } %>
+          <% if (u && normalDocs.length) { %>
+            <tr><td colspan="3" class="grp-row grp-normal">Döndükten Sonra</td></tr>
+            <% normalDocs.forEach(function (d) { var sub = (subMap[u.id] || {})[d.id]; var locked = !preOk; %>
+              <tr>
+                <td class="doc-name-cell"><%- docNameHtml(d.ad) %></td>
+                <td class="doc-aciklama-cell"><%= d.aciklama || '' %></td>
+                <td><%- include('partials/doc-cell', { sub: sub, d: d, u: u, locked: locked }) %></td>
+              </tr>
+            <% }); %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- ===== FORM BÖLMĕSİ ===== -->
+  <div style="margin-top:28px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
+      <h2 style="font-size:16px;font-weight:700;margin:0">📝 Döndükten Sonra — Formlar</h2>
+      <% if (canManage) { %>
+        <button type="button" class="btn btn-sm btn-outline" onclick="formAtaModalAc()">＋ Form Ata</button>
+      <% } %>
+    </div>
+
+    <% if (hareketlilikFormlari.length === 0) { %>
+      <div class="card" style="padding:20px 24px;color:var(--muted)">
+        <% if (canManage) { %>
+          Henüz bu hareketliliğe form atanmadı.
+          <a href="/form-sablonlari/yeni" style="color:var(--mavi,#2563eb)">Yeni şablon oluşturmak için tıklayın.</a>
+        <% } else { %>
+          Bu hareketlilik için doldurulacak form bulunmuyor.
+        <% } %>
+      </div>
+    <% } else { %>
+      <% hareketlilikFormlari.forEach(function(f) { %>
+        <%
+          var kullaniciYaniti = (typeof formYanitMap !== 'undefined') ? formYanitMap[f.sablon_id] : null;
+          var yanStatus = kullaniciYaniti ? kullaniciYaniti.status : null;
+        %>
+        <div class="card" style="padding:18px 22px;margin-bottom:12px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div style="flex:1">
+              <strong style="font-size:15px"><%= f.sablon_ad %></strong>
+              <% if (f.sablon_aciklama) { %>
+                <div class="hint" style="margin-top:4px"><%= f.sablon_aciklama %></div>
+              <% } %>
+
+              <!-- Kullanıcı için durum gösterimi -->
+              <% if (!canManage) { %>
+                <div style="margin-top:10px">
+                  <% if (!kullaniciYaniti) { %>
+                    <span class="tag" style="background:#fff3cd;color:#856404">Henüz gönderilmedi</span>
+                  <% } else if (yanStatus === 'bekliyor') { %>
+                    <span class="tag" style="background:#d1ecf1;color:#0c5460">⏳ İncelemede</span>
+                  <% } else if (yanStatus === 'onaylandi') { %>
+                    <span class="tag" style="background:#d4edda;color:#155724">✓ Onaylandı</span>
+                  <% } else if (yanStatus === 'reddedildi') { %>
+                    <span class="tag" style="background:#f8d7da;color:#721c24">✗ Reddedildi</span>
+                    <% if (kullaniciYaniti.reject_reason) { %>
+                      <div class="hint" style="margin-top:6px;color:var(--kirmizi,#dc3545)">
+                        Gerekçe: <%= kullaniciYaniti.reject_reason %>
+                      </div>
+                    <% } %>
+                  <% } %>
+                </div>
+              <% } %>
+
+              <!-- Koordinatör için özet -->
+              <% if (canManage) { %>
+                <%
+                  var nOnay = typeof formYanitOzeti !== 'undefined' && formYanitOzeti[f.sablon_id] ? formYanitOzeti[f.sablon_id].onaylandi : 0;
+                  var nBek = typeof formYanitOzeti !== 'undefined' && formYanitOzeti[f.sablon_id] ? formYanitOzeti[f.sablon_id].bekliyor : 0;
+                  var nRed = typeof formYanitOzeti !== 'undefined' && formYanitOzeti[f.sablon_id] ? formYanitOzeti[f.sablon_id].reddedildi : 0;
+                %>
+                <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                  <% if (nBek > 0) { %><span class="tag" style="background:#fff3cd;color:#856404"><%= nBek %> bekliyor</span><% } %>
+                  <% if (nOnay > 0) { %><span class="tag" style="background:#d4edda;color:#155724"><%= nOnay %> onaylandı</span><% } %>
+                  <% if (nRed > 0) { %><span class="tag" style="background:#f8d7da;color:#721c24"><%= nRed %> red</span><% } %>
+                </div>
+              <% } %>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <% if (!canManage && yanStatus !== 'onaylandi') { %>
+                <% var myPreOk = typeof preApprovedByUser !== 'undefined' ? preApprovedByUser[currentUser.id] : true; %>
+                <% if (!myPreOk) { %>
+                  <button class="btn btn-sm btn-outline" disabled title="Önce 'Gitmeden Önce' belgelerinizin tamamı onaylanmalı.">
+                    🔒 Form Kilitli
+                  </button>
+                <% } else { %>
+                  <button class="btn btn-sm"
+                          onclick="formDoldurAc(<%= f.sablon_id %>, '<%= mobility.id %>')">
+                    <%= kullaniciYaniti ? '✏ Formu Düzenle' : '📝 Formu Doldur' %>
+                  </button>
+                <% } %>
+              <% } %>
+
+              <% if (canManage) { %>
+                <a href="/hareketlilik/<%= mobility.id %>/form/<%= f.sablon_id %>/duzenle"
+                   class="btn btn-sm btn-outline">✏️ Soruları Düzenle</a>
+                <a href="/hareketlilik/<%= mobility.id %>/form/<%= f.sablon_id %>/yanitlar"
+                   class="btn btn-sm btn-outline">📊 Yanıtları Görüntüle</a>
+                <form method="POST" action="/hareketlilik/<%= mobility.id %>/form-kaldir"
+                      style="display:inline"
+                      onsubmit="return confirm('Form hareketlilikten kaldırılsın mı? Mevcut yanıtlar silinmez.')">
+                  <input type="hidden" name="sablon_id" value="<%= f.sablon_id %>" />
+                  <button type="submit" class="btn btn-sm btn-outline" style="color:var(--kirmizi,#dc3545)">✕ Kaldır</button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+
+</div> <!-- /container wide -->
+
+
+<% if (canManage) { %>
+<div class="modal-overlay" id="sil-modal" hidden>
+  <div class="modal">
+    <h3>Hareketliliği Sil</h3>
+    <p>Bu hareketlilik ve ilgili tüm belgeler/yüklemeler kalıcı olarak silinecek. Devam etmek istiyor musunuz?</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="sil-vazgec">Vazgeç</button>
+      <form method="POST" action="/hareketlilik/<%= mobility.id %>/sil">
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+      </form>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<script>
+  // Tablo kaydırma konumunu yenilemeler arasında koru (onayla/reddet sonrası
+  // en sola/başa zıplamayı engeller).
+  (function () {
+    var scroller = document.querySelector('.table-scroll');
+    var key = 'mobScroll_' + location.pathname;
+    function restore() {
+      try {
+        var s = JSON.parse(sessionStorage.getItem(key) || 'null');
+        if (!s) return;
+        if (scroller) scroller.scrollLeft = s.sl || 0;
+        window.scrollTo(s.wx || 0, s.wy || 0);
+      } catch (e) {}
+    }
+    function save() {
+      try {
+        sessionStorage.setItem(key, JSON.stringify({
+          sl: scroller ? scroller.scrollLeft : 0,
+          wx: window.scrollX || window.pageXOffset || 0,
+          wy: window.scrollY || window.pageYOffset || 0
+        }));
+      } catch (e) {}
+    }
+    restore();
+    window.addEventListener('load', restore);
+    window.addEventListener('beforeunload', save);
+  })();
+
+  (function () {
+    var ac = document.getElementById('sil-ac');
+    var modal = document.getElementById('sil-modal');
+    var vazgec = document.getElementById('sil-vazgec');
+    if (ac && modal) {
+      ac.addEventListener('click', function () { modal.hidden = false; });
+      vazgec.addEventListener('click', function () { modal.hidden = true; });
+      modal.addEventListener('click', function (e) { if (e.target === modal) modal.hidden = true; });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') modal.hidden = true; });
+    }
+  })();
+
+  document.querySelectorAll('.reddet-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var reason = prompt('Reddetme sebebini girin:', '');
+      if (reason === null) return;
+      var f = document.createElement('form');
+      f.method = 'POST';
+      f.action = '/hareketlilik/' + b.dataset.mob + '/inceleme';
+      f.innerHTML =
+        '<input type="hidden" name="submissionId" value="' + b.dataset.sub + '">' +
+        '<input type="hidden" name="action" value="reddet">';
+      var r = document.createElement('input');
+      r.type = 'hidden'; r.name = 'reason'; r.value = reason;
+      f.appendChild(r);
+      document.body.appendChild(f);
+      f.submit();
+    });
+  });
+
+  // Açıklama kaydetme — AJAX: sayfa yenilenmez, diğer kutulardaki yazılmış metinler silinmez.
+  document.querySelectorAll('.doc-aciklama-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = f.querySelector('button[type="submit"]');
+      var ta = f.querySelector('textarea');
+      var orig = btn ? btn.textContent : 'Kaydet';
+      if (btn) { btn.disabled = true; btn.textContent = 'Kaydediliyor...'; }
+      fetch(f.action, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: 'aciklama=' + encodeURIComponent(ta ? ta.value : '')
+      })
+        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+        .then(function (d) {
+          if (!d.ok) throw new Error('Kaydedilemedi');
+          if (btn) { btn.disabled = false; btn.textContent = 'Kaydedildi ✓'; setTimeout(function () { btn.textContent = orig; }, 1500); }
+        })
+        .catch(function () {
+          if (btn) { btn.disabled = false; btn.textContent = orig; }
+          alert('Açıklama kaydedilemedi.');
+        });
+    });
+  });
+
+  // Dekont silme — iki adımlı onay (tema içi, native confirm yok)
+  document.querySelectorAll('.sil-belge-form').forEach(function (f) {
+    var ac = f.querySelector('.sil-belge-ac');
+    var onay = f.querySelector('.sil-belge-onay');
+    var vaz = f.querySelector('.sil-belge-vazgec');
+    if (!ac || !onay) return;
+    ac.addEventListener('click', function () { ac.hidden = true; onay.hidden = false; });
+    if (vaz) vaz.addEventListener('click', function () { onay.hidden = true; ac.hidden = false; });
+  });
+
+  // Belge yükleme — AJAX: sayfa yenilenmez, konum ve diğer dosya seçimleri korunur.
+  document.querySelectorAll('form.upload-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var td = f.closest('td');
+      var btn = f.querySelector('button[type="submit"]');
+      var fileInput = f.querySelector('input[type="file"]');
+      if (!fileInput || !fileInput.files.length) return;
+      var origLabel = btn ? btn.textContent.trim() : 'Yükle';
+      if (btn) { btn.disabled = true; btn.textContent = 'Yükleniyor...'; }
+
+      fetch(f.action, {
+        method: 'POST',
+        body: new FormData(f),
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return { ok: false, error: 'Beklenmeyen yanıt' }; });
+        })
+        .then(function (d) {
+          if (!d.ok) throw new Error(d.error || 'Yükleme başarısız');
+          var cell = td.querySelector('.cell');
+          if (cell) { cell.className = 'cell bekliyor'; cell.textContent = '⏳ İncelemede'; }
+          var wrap = td.querySelector('.belge-link-wrap');
+          var link = td.querySelector('.belge-link');
+          if (wrap) wrap.style.display = '';
+          if (link && d.fileUrl) link.href = d.fileUrl;
+          var rr = td.querySelector('.reject-reason');
+          if (rr) rr.remove();
+          if (btn) { btn.disabled = false; btn.textContent = 'Yeniden Yükle'; }
+          fileInput.value = '';
+          if (btn) {
+            var ok = document.createElement('span');
+            ok.textContent = ' ✓ Yüklendi';
+            ok.style.cssText = 'color:#2e7d32;font-size:12px;font-weight:600;margin-left:6px';
+            btn.insertAdjacentElement('afterend', ok);
+            setTimeout(function () { ok.remove(); }, 2500);
+          }
+        })
+        .catch(function (err) {
+          if (btn) { btn.disabled = false; btn.textContent = origLabel; }
+          alert('Yükleme hatası: ' + err.message);
+        });
+    });
+  });
+</script>
+
+<!-- ===== FORM DOLDUR MODAL ===== -->
+<div id="form-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="width:min(950px,96vw);max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--kenar)">
+      <h2 id="form-modal-baslik" style="margin:0;font-size:17px;font-weight:700">Form Doldur</h2>
+      <button type="button" onclick="formModalKapat()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted)">✕</button>
+    </div>
+    <div id="form-modal-icerik" style="flex:1;overflow-y:auto;padding:22px">
+      <div style="text-align:center;color:var(--muted)">Yükleniyor…</div>
+    </div>
+    <div style="padding:16px 22px;border-top:1px solid var(--kenar);display:flex;justify-content:flex-end;gap:10px">
+      <button type="button" class="btn btn-outline" onclick="formModalKapat()">Kapat</button>
+      <button type="button" id="form-gonder-btn" class="btn" style="display:none" onclick="formGonder()">📤 Gönder</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FORM ATA MODAL (koordinatör) ===== -->
+<% if (canManage) { %>
+<div id="form-ata-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="width:min(480px,94vw);padding:26px">
+    <h3 style="margin:0 0 16px;font-size:16px">＋ Hareketliliğe Form Ata</h3>
+    <form method="POST" action="/hareketlilik/<%= mobility.id %>/form-ata">
+      <div class="form-group">
+        <label for="sablon_id_sec">Form Şablonu <span class="muted">*</span></label>
+        <select id="sablon_id_sec" name="sablon_id" required>
+          <option value="">Şablon seçin…</option>
+          <% if (typeof tumSablonlar !== 'undefined') { %>
+            <% tumSablonlar.forEach(function(s) { %>
+              <option value="<%= s.id %>"><%= s.ad %> (<%= s.soru_sayisi %> soru)</option>
+            <% }); %>
+          <% } %>
+        </select>
+        <div class="hint">
+          Listede görmek istediğiniz şablon yoksa
+          <a href="/form-sablonlari/yeni" target="_blank">yeni şablon ekleyin</a>.
+        </div>
+      </div>
+      <div class="flex-between" style="margin-top:10px">
+        <button type="button" class="btn btn-outline" onclick="formAtaModalKapat()">İptal</button>
+        <button type="submit" class="btn">Ata</button>
+      </div>
+    </form>
+  </div>
+</div>
+<% } %>
+
+<style>
+  #form-modal.open, #form-ata-modal.open { display:flex !important }
+  .form-soru-blok { margin-bottom:22px }
+  .form-soru-baslik { font-weight:600;font-size:14px;margin-bottom:8px }
+  .form-bolum-aciklama { background:var(--bg-alt,#f8f9fa);border-left:4px solid var(--mavi,#2563eb);padding:12px 16px;border-radius:0 8px 8px 0;margin-bottom:18px }
+  .form-hata { color:var(--kirmizi,#dc3545);font-size:12px;margin-top:4px }
+  .olcek-wrap { display:flex;align-items:center;gap:12px;flex-wrap:wrap }
+  .olcek-opt { display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px }
+</style>
+
+<script>
+// ─── Form Doldur Modal ─────────────────────────────────────────────
+var _formSabId = null, _formMobId = null;
+
+function formDoldurAc(sablonId, mobilityId) {
+  _formSabId = sablonId;
+  _formMobId = mobilityId;
+  document.getElementById('form-modal-icerik').innerHTML = '<div style="text-align:center;padding:32px;color:var(--muted)">Yükleniyor…</div>';
+  document.getElementById('form-gonder-btn').style.display = 'none';
+  document.getElementById('form-modal').classList.add('open');
+
+  fetch('/hareketlilik/' + mobilityId + '/form/' + sablonId + '/veri', {
+    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.error) {
+        document.getElementById('form-modal-icerik').innerHTML = '<div class="alert alert-error">' + d.error + '</div>';
+        return;
+      }
+      document.getElementById('form-modal-baslik').textContent = d.sablon.ad;
+      renderForm(d.sorular, d.mevcutYanit);
+      document.getElementById('form-gonder-btn').style.display = '';
+    })
+    .catch(function() {
+      document.getElementById('form-modal-icerik').innerHTML = '<div class="alert alert-error">Sunucu hatası. Lütfen tekrar deneyin.</div>';
+    });
+}
+
+function renderForm(sorular, mevcut) {
+  var html = '';
+  var yanit = (mevcut && mevcut.yanit) ? mevcut.yanit : {};
+
+  // Reddedilmişse uyarı göster
+  if (mevcut && mevcut.status === 'reddedildi') {
+    html += '<div class="alert alert-error" style="margin-bottom:16px">';
+    html += '⚠ Bu form reddedildi. Lütfen düzenleyip tekrar gönderin.';
+    if (mevcut.reject_reason) html += '<br><strong>Gerekçe:</strong> ' + escHtml(mevcut.reject_reason);
+    html += '</div>';
+  }
+
+  sorular.forEach(function(s) {
+    var prevVal = yanit[s.id] || '';
+
+    if (s.tur === 'bolum_aciklama') {
+      html += '<div class="form-bolum-aciklama"><strong>' + escHtml(s.soru_metni) + '</strong>';
+      if (s.aciklama) html += '<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">' + escHtml(s.aciklama) + '</p>';
+      html += '</div>';
+      return;
+    }
+
+    var numRows = (s.tur === 'coktan_secmeli_tablo' && s._secenekler && s._secenekler.rows) ? s._secenekler.rows.length : 0;
+    html += '<div class="form-soru-blok" data-id="' + s.id + '" data-zorunlu="' + s.zorunlu + '" data-tur="' + s.tur + '" data-rows="' + numRows + '">';
+    html += '<div class="form-soru-baslik">' + escHtml(s.soru_metni);
+    if (s.zorunlu) html += ' <span style="color:var(--kirmizi,#dc3545)">*</span>';
+    html += '</div>';
+    if (s.aciklama) html += '<div class="hint" style="margin-bottom:8px">' + escHtml(s.aciklama) + '</div>';
+
+    if (s.tur === 'kisa_yanit') {
+      html += '<input type="text" class="form-soru-input" data-sid="' + s.id + '" value="' + escAttr(prevVal) + '" placeholder="Yanıtınız…" style="width:100%;box-sizing:border-box" />';
+
+    } else if (s.tur === 'paragraf') {
+      html += '<textarea class="form-soru-input" data-sid="' + s.id + '" rows="4" placeholder="Yanıtınız…" style="width:100%;box-sizing:border-box">' + escHtml(prevVal) + '</textarea>';
+
+    } else if (s.tur === 'tarih') {
+      html += '<input type="date" class="form-soru-input" data-sid="' + s.id + '" value="' + escAttr(prevVal) + '" style="width:100%;max-width:200px;box-sizing:border-box;padding:8px;border:1px solid var(--kenar);border-radius:4px" />';
+
+    } else if (s.tur === 'coktan_secmeli') {
+      var secs = s._secenekler || [];
+      var hasDiger = secs.includes('Diğer');
+      if (hasDiger) {
+        secs = secs.filter(function(o) { return o !== 'Diğer'; });
+        secs.push('Diğer');
+      }
+
+      var isCustom = prevVal && !secs.includes(prevVal) && prevVal !== 'Diğer';
+
+      secs.forEach(function(opt) {
+        if (opt === 'Diğer') {
+           var chk = (prevVal === 'Diğer' || isCustom) ? 'checked' : '';
+           var inputVal = isCustom ? escAttr(prevVal) : '';
+           html += '<label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer">';
+           html += '<input type="radio" name="soru_' + s.id + '" class="form-soru-input diger-radio" data-sid="' + s.id + '" value="Diğer" ' + chk + ' />';
+           html += '<span>Diğer:</span>';
+           html += '<input type="text" class="diger-input" value="' + inputVal + '" ' + (chk ? '' : 'disabled') + ' style="border:none;border-bottom:1px solid var(--kenar);outline:none;background:transparent;flex:1;max-width:200px" placeholder="Lütfen belirtiniz" />';
+           html += '</label>';
+        } else {
+           var chk = (prevVal === opt) ? 'checked' : '';
+           html += '<label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer">';
+           html += '<input type="radio" name="soru_' + s.id + '" class="form-soru-input" data-sid="' + s.id + '" value="' + escAttr(opt) + '" ' + chk + ' />';
+           html += escHtml(opt) + '</label>';
+        }
+      });
+
+    } else if (s.tur === 'coktan_secmeli_tablo') {
+      var rows = s._secenekler && s._secenekler.rows ? s._secenekler.rows : [];
+      var cols = s._secenekler && s._secenekler.cols ? s._secenekler.cols : [];
+      var prevObj = typeof prevVal === 'object' && prevVal !== null ? prevVal : {};
+      
+      html += '<div style="overflow-x:auto">';
+      html += '<table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:13px;border:1px solid var(--kenar)">';
+      html += '<thead style="background:var(--bg-alt,#f8f9fa)"><tr><th style="border:1px solid var(--kenar);padding:8px"></th>';
+      cols.forEach(function(c) {
+        html += '<th style="border:1px solid var(--kenar);padding:8px;text-align:center;font-weight:600">' + escHtml(c) + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+      
+      rows.forEach(function(r, rowIndex) {
+        html += '<tr>';
+        html += '<td style="border:1px solid var(--kenar);padding:10px 8px;font-weight:500;min-width:120px">' + escHtml(r) + '</td>';
+        cols.forEach(function(c) {
+          var chk = (prevObj[rowIndex] === c) ? 'checked' : '';
+          html += '<td style="border:1px solid var(--kenar);padding:10px 8px;text-align:center">';
+          html += '<input type="radio" name="soru_' + s.id + '_row_' + rowIndex + '" class="form-soru-input-grid" data-row="' + rowIndex + '" value="' + escAttr(c) + '" ' + chk + ' style="cursor:pointer" />';
+          html += '</td>';
+        });
+        html += '</tr>';
+      });
+      
+      html += '</tbody></table></div>';
+
+    } else if (s.tur === 'onay_kutulari') {
+      var secsArr = s._secenekler || [];
+      var hasDiger = secsArr.includes('Diğer');
+      if (hasDiger) {
+        secsArr = secsArr.filter(function(o) { return o !== 'Diğer'; });
+        secsArr.push('Diğer');
+      }
+
+      var prevArr = Array.isArray(prevVal) ? prevVal : [];
+      var customAns = prevArr.find(function(v) { return !secsArr.includes(v) && v !== 'Diğer'; });
+
+      secsArr.forEach(function(opt) {
+        if (opt === 'Diğer') {
+           var chk = (prevArr.includes('Diğer') || customAns) ? 'checked' : '';
+           var inputVal = customAns ? escAttr(customAns) : '';
+           html += '<label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer">';
+           html += '<input type="checkbox" class="form-soru-input diger-checkbox" data-sid="' + s.id + '" value="Diğer" ' + chk + ' />';
+           html += '<span>Diğer:</span>';
+           html += '<input type="text" class="diger-input" value="' + inputVal + '" ' + (chk ? '' : 'disabled') + ' style="border:none;border-bottom:1px solid var(--kenar);outline:none;background:transparent;flex:1;max-width:200px" placeholder="Lütfen belirtiniz" />';
+           html += '</label>';
+        } else {
+           var chk = prevArr.includes(opt) ? 'checked' : '';
+           html += '<label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer">';
+           html += '<input type="checkbox" class="form-soru-input" data-sid="' + s.id + '" value="' + escAttr(opt) + '" ' + chk + ' />';
+           html += escHtml(opt) + '</label>';
+        }
+      });
+
+    } else if (s.tur === 'dogrusal_olcek') {
+      html += '<div class="olcek-wrap">';
+      if (s.olcek_min_label) html += '<span class="hint">' + escHtml(s.olcek_min_label) + '</span>';
+      for (var v = s.olcek_min; v <= s.olcek_max; v++) {
+        var chk2 = (String(prevVal) === String(v)) ? 'checked' : '';
+        html += '<label class="olcek-opt">';
+        html += '<input type="radio" name="soru_' + s.id + '" class="form-soru-input" data-sid="' + s.id + '" value="' + v + '" ' + chk2 + ' />';
+        html += '<span>' + v + '</span></label>';
+      }
+      if (s.olcek_max_label) html += '<span class="hint">' + escHtml(s.olcek_max_label) + '</span>';
+      html += '</div>';
+    }
+
+    html += '<div class="form-hata" id="hata-' + s.id + '"></div>';
+    html += '</div>';
+  });
+
+  document.getElementById('form-modal-icerik').innerHTML = html;
+}
+
+function formGonder() {
+  var btn = document.getElementById('form-gonder-btn');
+  var bloklar = document.querySelectorAll('.form-soru-blok');
+  var body = {};
+  var hatalar = [];
+
+  bloklar.forEach(function(blok) {
+    var sid = blok.dataset.id;
+    var tur = blok.dataset.tur;
+    var zorunlu = blok.dataset.zorunlu === '1';
+    var hataEl = document.getElementById('hata-' + sid);
+    if (hataEl) hataEl.textContent = '';
+
+    var val;
+    if (tur === 'onay_kutulari') {
+      val = Array.from(blok.querySelectorAll('input[type="checkbox"]:checked')).map(function(c) {
+        if (c.value === 'Diğer') {
+           var digerInput = blok.querySelector('.diger-input');
+           return (digerInput && digerInput.value.trim() !== '') ? digerInput.value.trim() : 'Diğer';
+        }
+        return c.value;
+      });
+    } else if (tur === 'coktan_secmeli' || tur === 'dogrusal_olcek') {
+      var checked = blok.querySelector('input[type="radio"]:checked');
+      if (checked) {
+        if (checked.value === 'Diğer') {
+           var digerInput = blok.querySelector('.diger-input');
+           val = (digerInput && digerInput.value.trim() !== '') ? digerInput.value.trim() : 'Diğer';
+        } else {
+           val = checked.value;
+        }
+      } else {
+        val = '';
+      }
+    } else if (tur === 'coktan_secmeli_tablo') {
+      val = {};
+      var gridRadios = blok.querySelectorAll('.form-soru-input-grid:checked');
+      gridRadios.forEach(function(r) {
+        val[r.dataset.row] = r.value;
+      });
+      var numRows = parseInt(blok.dataset.rows, 10) || 0;
+      if (zorunlu && Object.keys(val).length < numRows) {
+        val = ''; // Make it fail the required check
+        hataEl.textContent = 'Lütfen tablodaki tüm satırları işaretleyin.';
+      }
+    } else {
+      var inp = blok.querySelector('.form-soru-input');
+      val = inp ? inp.value.trim() : '';
+    }
+
+    var bos = Array.isArray(val) ? val.length === 0 : val === '';
+    if (zorunlu && bos) {
+      if (hataEl) hataEl.textContent = 'Bu alan zorunludur.';
+      hatalar.push(sid);
+    }
+    body['soru_' + sid] = val;
+  });
+
+  if (hatalar.length > 0) {
+    var ilkHataBlok = document.querySelector('.form-soru-blok[data-id="' + hatalar[0] + '"]');
+    if (ilkHataBlok) {
+      ilkHataBlok.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Gönderiliyor…';
+
+  fetch('/hareketlilik/' + _formMobId + '/form/' + _formSabId + '/gonder', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    body: JSON.stringify(body),
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.ok) {
+        formModalKapat();
+        location.reload();
+      } else {
+        btn.disabled = false;
+        btn.textContent = '📤 Gönder';
+        if (d.errors && d.errors.length) alert(d.errors.join('\n'));
+        else alert(d.error || 'Gönderim başarısız.');
+      }
+    })
+    .catch(function() {
+      btn.disabled = false;
+      btn.textContent = '📤 Gönder';
+      alert('Sunucu hatası.');
+    });
+}
+
+function formModalKapat() {
+  document.getElementById('form-modal').classList.remove('open');
+}
+
+document.getElementById('form-modal').addEventListener('click', function(e) {
+  if (e.target === this) formModalKapat();
+});
+
+document.getElementById('form-modal-icerik').addEventListener('change', function(e) {
+  var blok = e.target.closest('.form-soru-blok');
+  if (!blok) return;
+
+  var digerInput = blok.querySelector('.diger-input');
+  if (!digerInput) return;
+
+  if (e.target.matches('input[type="radio"]')) {
+    var digerRadio = blok.querySelector('.diger-radio');
+    if (digerRadio) {
+      digerInput.disabled = !digerRadio.checked;
+      if (digerRadio.checked && e.target === digerRadio) {
+        digerInput.focus();
+      } else if (!digerRadio.checked) {
+        digerInput.value = ''; // İsteğe bağlı, temizlensin isterseniz
+      }
+    }
+  } else if (e.target.matches('input[type="checkbox"]')) {
+    var digerCheck = blok.querySelector('.diger-checkbox');
+    if (digerCheck && e.target === digerCheck) {
+      digerInput.disabled = !digerCheck.checked;
+      if (digerCheck.checked) {
+        digerInput.focus();
+      } else {
+        digerInput.value = '';
+      }
+    }
+  }
+});
+
+// Kullanıcı doğrudan input'a yazı yazmaya başlarsa kutucuğu otomatik seç
+document.getElementById('form-modal-icerik').addEventListener('input', function(e) {
+  if (e.target.matches('.diger-input')) {
+    var blok = e.target.closest('.form-soru-blok');
+    if (blok) {
+      var radio = blok.querySelector('.diger-radio');
+      var check = blok.querySelector('.diger-checkbox');
+      if (radio && !radio.checked) {
+         radio.checked = true;
+      }
+      if (check && !check.checked) {
+         check.checked = true;
+      }
+    }
+  }
+});
+
+// ─── Form Ata Modal ────────────────────────────────────────────────
+function formAtaModalAc() {
+  var m = document.getElementById('form-ata-modal');
+  if (m) m.classList.add('open');
+}
+function formAtaModalKapat() {
+  var m = document.getElementById('form-ata-modal');
+  if (m) m.classList.remove('open');
+}
+var formAtaModal = document.getElementById('form-ata-modal');
+if (formAtaModal) {
+  formAtaModal.addEventListener('click', function(e) { if (e.target === this) formAtaModalKapat(); });
+}
+
+// ─── Yardımcı: HTML escape ─────────────────────────────────────────
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(s) { return escHtml(s); }
+</script>
+<%- include('partials/footer') %>

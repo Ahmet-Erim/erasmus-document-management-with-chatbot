@@ -1,0 +1,111 @@
+<%- include('partials/head', { title: 'Form Şablonları' }) %>
+<%- include('partials/topbar') %>
+<div class="container">
+  <div class="flex-between" style="margin-bottom:18px">
+    <div>
+      <h1 class="page-title" style="margin-bottom:4px">📝 Form Şablonları</h1>
+      <p class="page-sub">Google Form veya Excel'den içe aktarılan form şablonlarını yönetin.</p>
+    </div>
+    <a href="/form-sablonlari/yeni" class="btn">＋ Yeni Şablon İçe Aktar</a>
+  </div>
+
+  <% if (msg) { %><div class="alert alert-success"><%= msg %></div><% } %>
+  <% if (err) { %><div class="alert alert-error"><%= err %></div><% } %>
+
+  <% if (!sablonlar || sablonlar.length === 0) { %>
+    <div class="card" style="text-align:center;padding:48px 24px;color:var(--muted)">
+      <div style="font-size:48px;margin-bottom:12px">📋</div>
+      <p style="font-size:15px;margin:0">Henüz form şablonu oluşturulmadı.</p>
+      <a href="/form-sablonlari/yeni" class="btn" style="margin-top:16px;display:inline-block">
+        İlk Şablonu İçe Aktar
+      </a>
+    </div>
+  <% } else { %>
+    <div class="card table-card">
+      <div class="table-scroll">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Form Adı</th>
+              <th>Soru Sayısı</th>
+              <th>Bağlı Hareketlilik</th>
+              <th>Oluşturan</th>
+              <th>Tarih</th>
+              <th style="text-align:center">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% sablonlar.forEach(function(s) { %>
+              <tr>
+                <td>
+                  <strong><%= s.ad %></strong>
+                  <% if (s.aciklama) { %>
+                    <div class="hint" style="margin-top:2px"><%= s.aciklama %></div>
+                  <% } %>
+                </td>
+                <td>
+                  <span style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;background:var(--bg-alt,#f3f4f6);color:var(--text,#374151);border:1px solid #e5e7eb;white-space:nowrap;">
+                    📄 <%= s.soru_sayisi %> Soru
+                  </span>
+                </td>
+                <td>
+                  <% if (s.hareketlilik_sayisi > 0) { %>
+                    <span style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;white-space:nowrap;">
+                      🚀 <%= s.hareketlilik_sayisi %> Hareketlilik
+                    </span>
+                  <% } else { %>
+                    <span style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500;background:#fef3c7;color:#92400e;border:1px solid #fde68a;white-space:nowrap;">
+                      ⚠️ Atanmadı
+                    </span>
+                  <% } %>
+                </td>
+                <td class="muted"><%= s.olusturan || '—' %></td>
+                <td class="muted" style="white-space:nowrap"><%= formatDateTR(s.created_at) %></td>
+                <td style="text-align:center;">
+                  <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+                    <a href="/form-sablonlari/<%= s.id %>/onizle" class="btn btn-sm btn-outline">
+                      👁 Önizle
+                    </a>
+                    <a href="/form-sablonlari/<%= s.id %>/duzenle" class="btn btn-sm btn-outline">
+                      ✏️ Düzenle
+                    </a>
+                    <a href="/form-sablonlari/<%= s.id %>/indir" class="btn btn-sm btn-outline" title="Şablonu Excel olarak indir">
+                      ⬇️ İndir
+                    </a>
+                    <form method="POST" action="/form-sablonlari/<%= s.id %>/kopyala" style="display:inline">
+                      <button type="submit" class="btn btn-sm btn-outline">📑 Kopyala</button>
+                    </form>
+                    <form method="POST" action="/form-sablonlari/<%= s.id %>/sil" style="display:inline"
+                          onsubmit="return confirm('«<%= s.ad %>» şablonu silinsin mi? Bu işlem geri alınamaz.')">
+                      <button type="submit" class="btn btn-sm btn-danger">🗑 Sil</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- Örnek Excel şablonu indirme yardım kutusu -->
+  <div class="card" style="margin-top:20px;padding:18px 22px;border-left:4px solid var(--mavi,#2563eb)">
+    <strong>💡 Nasıl Kullanılır?</strong>
+    <ol style="margin:8px 0 0;padding-left:18px;line-height:1.9;font-size:14px">
+      <li>
+        <a href="/form-sablonlari/ornek-excel">Örnek Excel Şablonunu</a> indirin.
+      </li>
+      <li>
+        İçerisindeki soruları, türleri (kısa yanıt, çoktan seçmeli vb.) ve seçenekleri kendi formunuza göre düzenleyip kaydedin.
+      </li>
+      <li>
+        Hazırladığınız bu Excel dosyasını <a href="/form-sablonlari/yeni">Yeni Şablon İçe Aktar</a> ekranından sisteme yükleyin.
+      </li>
+      <li>
+        Şablon oluşturulduktan sonra herhangi bir hareketliliğe atayabilirsiniz. Kullanıcılar "Döndükten Sonra" bölümünde formu görür ve doldurur.
+      </li>
+    </ol>
+  </div>
+</div>
+<%- include('partials/footer') %>

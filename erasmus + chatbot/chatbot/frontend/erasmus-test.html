@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erasmus Öğrenci Portalı</title>
+    <meta name="description"
+        content="Erasmus+ programı hakkında bilgi edinebileceğiniz resmi öğrenci portalı. Başvuru, hibe ve süreçler hakkında her şey burada.">
+
+    <!-- Google Fonts — Sahte ana sitenin kendi fontu -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        /* ================================================================
+           ANA SİTE CSS — Widget ile kasıtlı olarak çakışacak stiller
+           (Shadow DOM izolasyon testi için)
+           ================================================================ */
+
+        /* Global sıfırlamalar — widget'ı etkilememeli */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --ep-blue: #003DA5;
+            --ep-yellow: #FFCD00;
+            --ep-dark: #1a1a2e;
+            --ep-gray: #6c757d;
+            --ep-light: #f8f9fc;
+            --ep-white: #ffffff;
+            --ep-radius: 12px;
+            --ep-shadow: 0 4px 24px rgba(0, 61, 165, 0.10);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--ep-light);
+            color: #1a1a2e;
+            line-height: 1.6;
+        }
+
+        /* ── Navigation ── */
+        .ep-nav {
+            background: var(--ep-blue);
+            padding: 0 5%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .ep-nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 0;
+            text-decoration: none;
+        }
+
+        .ep-nav-logo-badge {
+            background: var(--ep-yellow);
+            color: var(--ep-blue);
+            font-weight: 800;
+            font-size: 18px;
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ep-nav-logo-text {
+            color: white;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .ep-nav-logo-text span {
+            color: var(--ep-yellow);
+        }
+
+        .ep-nav-links {
+            display: flex;
+            gap: 32px;
+            list-style: none;
+        }
+
+        .ep-nav-links a {
+            color: rgba(255, 255, 255, 0.85);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .ep-nav-links a:hover {
+            color: var(--ep-yellow);
+        }
+
+        .ep-nav-cta {
+            background: var(--ep-yellow);
+            color: var(--ep-blue);
+            border: none;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .ep-nav-cta:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        /* ── Hero Bölümü ── */
+        .ep-hero {
+            background: linear-gradient(135deg, #003DA5 0%, #0055cc 50%, #1a237e 100%);
+            color: white;
+            padding: 90px 5% 80px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ep-hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        .ep-hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 205, 0, 0.15);
+            border: 1px solid rgba(255, 205, 0, 0.4);
+            color: var(--ep-yellow);
+            padding: 7px 18px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+
+        .ep-hero h1 {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -1px;
+            margin-bottom: 20px;
+            max-width: 750px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .ep-hero h1 span {
+            background: linear-gradient(90deg, #FFCD00, #FFE066);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .ep-hero-subtitle {
+            font-size: 17px;
+            color: rgba(255, 255, 255, 0.8);
+            max-width: 560px;
+            margin: 0 auto 36px;
+            font-weight: 400;
+        }
+
+        .ep-hero-actions {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .ep-btn-primary {
+            background: var(--ep-yellow);
+            color: var(--ep-blue);
+            border: none;
+            padding: 15px 32px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 16px rgba(255, 205, 0, 0.3);
+        }
+
+        .ep-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255, 205, 0, 0.4);
+        }
+
+        .ep-btn-secondary {
+            background: rgba(255, 255, 255, 0.12);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 13px 28px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .ep-btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* ── İstatistikler ── */
+        .ep-stats {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            padding: 40px 5%;
+            background: white;
+            border-bottom: 1px solid #eee;
+            flex-wrap: wrap;
+        }
+
+        .ep-stat {
+            text-align: center;
+        }
+
+        .ep-stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--ep-blue);
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .ep-stat-label {
+            font-size: 13px;
+            color: var(--ep-gray);
+            font-weight: 500;
+        }
+
+        /* ── Ana İçerik ── */
+        .ep-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 5%;
+        }
+
+        .ep-section {
+            padding: 70px 0;
+        }
+
+        .ep-section-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .ep-section-tag {
+            display: inline-block;
+            background: #e8f0fe;
+            color: var(--ep-blue);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 5px 14px;
+            border-radius: 50px;
+            margin-bottom: 14px;
+        }
+
+        .ep-section-title {
+            font-size: clamp(1.5rem, 3vw, 2.2rem);
+            font-weight: 800;
+            color: var(--ep-dark);
+            line-height: 1.2;
+            margin-bottom: 12px;
+        }
+
+        .ep-section-subtitle {
+            font-size: 16px;
+            color: var(--ep-gray);
+            max-width: 540px;
+            margin: 0 auto;
+        }
+
+        /* ── Kart Grid ── */
+        .ep-card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .ep-card {
+            background: white;
+            border-radius: var(--ep-radius);
+            padding: 30px 26px;
+            box-shadow: var(--ep-shadow);
+            border: 1px solid #eaeef4;
+            transition: transform 0.25s, box-shadow 0.25s;
+        }
+
+        .ep-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 61, 165, 0.15);
+        }
+
+        .ep-card-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            background: #e8f0fe;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 18px;
+        }
+
+        .ep-card h3 {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--ep-dark);
+            margin-bottom: 10px;
+        }
+
+        .ep-card p {
+            font-size: 14px;
+            color: var(--ep-gray);
+            line-height: 1.6;
+        }
+
+        .ep-card-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--ep-blue);
+            font-size: 13.5px;
+            font-weight: 600;
+            text-decoration: none;
+            margin-top: 16px;
+            transition: gap 0.2s;
+        }
+
+        .ep-card-link:hover {
+            gap: 10px;
+        }
+
+        /* ── Adımlar Bölümü ── */
+        .ep-steps {
+            background: var(--ep-blue);
+            padding: 70px 5%;
+            color: white;
+        }
+
+        .ep-steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 32px;
+            margin-top: 50px;
+        }
+
+        .ep-step {
+            text-align: center;
+        }
+
+        .ep-step-number {
+            width: 52px;
+            height: 52px;
+            background: var(--ep-yellow);
+            color: var(--ep-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            margin: 0 auto 16px;
+        }
+
+        .ep-step h4 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .ep-step p {
+            font-size: 13.5px;
+            color: rgba(255, 255, 255, 0.75);
+            line-height: 1.5;
+        }
+
+        /* ── Duyurular ── */
+        .ep-announce-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .ep-announce-item {
+            background: white;
+            border-radius: var(--ep-radius);
+            padding: 22px 24px;
+            border: 1px solid #eaeef4;
+            box-shadow: var(--ep-shadow);
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            transition: border-color 0.2s;
+        }
+
+        .ep-announce-item:hover {
+            border-color: var(--ep-blue);
+        }
+
+        .ep-announce-date {
+            background: #e8f0fe;
+            color: var(--ep-blue);
+            border-radius: 10px;
+            padding: 10px 14px;
+            text-align: center;
+            min-width: 62px;
+            flex-shrink: 0;
+        }
+
+        .ep-announce-date-day {
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .ep-announce-date-month {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        .ep-announce-content h4 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ep-dark);
+            margin-bottom: 5px;
+        }
+
+        .ep-announce-content p {
+            font-size: 13.5px;
+            color: var(--ep-gray);
+        }
+
+        .ep-announce-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-left: auto;
+            flex-shrink: 0;
+            align-self: center;
+        }
+
+        .ep-badge-new {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .ep-badge-soon {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .ep-badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        /* ── CTA Bölümü ── */
+        .ep-cta-section {
+            background: linear-gradient(135deg, #0055cc 0%, #003DA5 100%);
+            padding: 70px 5%;
+            text-align: center;
+            color: white;
+        }
+
+        .ep-cta-section h2 {
+            font-size: clamp(1.5rem, 3vw, 2.2rem);
+            font-weight: 800;
+            margin-bottom: 14px;
+        }
+
+        .ep-cta-section p {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 32px;
+        }
+
+        /* ── Footer ── */
+        .ep-footer {
+            background: #0a0a1a;
+            color: rgba(255, 255, 255, 0.5);
+            text-align: center;
+            padding: 30px 5%;
+            font-size: 13px;
+        }
+
+        .ep-footer a {
+            color: var(--ep-yellow);
+            text-decoration: none;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .ep-nav-links {
+                display: none;
+            }
+
+            .ep-hero {
+                padding: 60px 5% 50px;
+            }
+
+            .ep-stats {
+                gap: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ──────────────── NAVİGASYON ──────────────── -->
+    <nav class="ep-nav" role="navigation" aria-label="Ana navigasyon">
+        <a href="#" class="ep-nav-logo" aria-label="Erasmus+ Portalı anasayfa">
+            <div class="ep-nav-logo-badge" aria-hidden="true">E+</div>
+            <span class="ep-nav-logo-text">Erasmus<span>+</span> Portal</span>
+        </a>
+        <ul class="ep-nav-links">
+            <li><a href="#program">Program</a></li>
+            <li><a href="#basvuru">Başvuru</a></li>
+            <li><a href="#duyurular">Duyurular</a></li>
+            <li><a href="#iletisim">İletişim</a></li>
+        </ul>
+        <button class="ep-nav-cta" id="nav-apply-btn">Başvuru Yap</button>
+    </nav>
+
+    <!-- ──────────────── HERO ──────────────── -->
+    <section class="ep-hero" id="hero">
+        <div class="ep-hero-badge">
+            ✦ 2025–2026 Akademik Yılı Başvuruları Açık
+        </div>
+        <h1>
+            Erasmus<span>+</span> ile<br>
+            Avrupa'yı Keşfet
+        </h1>
+        <p class="ep-hero-subtitle">
+            30'dan fazla ülkede eğitim ve staj fırsatları. Hibe desteği ile hayalinizdeki deneyimi gerçeğe dönüştürün.
+        </p>
+        <div class="ep-hero-actions">
+            <button class="ep-btn-primary" id="hero-apply-btn">Hemen Başvur</button>
+            <button class="ep-btn-secondary" id="hero-info-btn">Daha Fazla Bilgi</button>
+        </div>
+    </section>
+
+    <!-- ──────────────── İSTATİSTİKLER ──────────────── -->
+    <div class="ep-stats" role="region" aria-label="Program istatistikleri">
+        <div class="ep-stat">
+            <div class="ep-stat-number">30+</div>
+            <div class="ep-stat-label">Ortak Ülke</div>
+        </div>
+        <div class="ep-stat">
+            <div class="ep-stat-number">850+</div>
+            <div class="ep-stat-label">Anlaşmalı Üniversite</div>
+        </div>
+        <div class="ep-stat">
+            <div class="ep-stat-number">600€</div>
+            <div class="ep-stat-label">Ortalama Aylık Hibe</div>
+        </div>
+        <div class="ep-stat">
+            <div class="ep-stat-number">12 Ay</div>
+            <div class="ep-stat-label">Maksimum Süre</div>
+        </div>
+    </div>
+
+    <!-- ──────────────── PROGRAM TANITIM KARTLARI ──────────────── -->
+    <section class="ep-section" id="program" aria-labelledby="program-title">
+        <div class="ep-container">
+            <div class="ep-section-header">
+                <span class="ep-section-tag">Program Hakkında</span>
+                <h2 class="ep-section-title" id="program-title">Neden Erasmus+?</h2>
+                <p class="ep-section-subtitle">Yurt dışında eğitim deneyimi kariyerinize, dil becerilerinize ve kişisel
+                    gelişiminize katkı sağlar.</p>
+            </div>
+            <div class="ep-card-grid">
+                <article class="ep-card">
+                    <div class="ep-card-icon" aria-hidden="true">🎓</div>
+                    <h3>Öğrenim Hareketliliği</h3>
+                    <p>Partner üniversitelerde 3–12 ay eğitim görün. Aldığınız dersler kendi kurumunuzda tanınır.</p>
+                    <a href="#" class="ep-card-link"
+                        aria-label="Öğrenim hareketliliği hakkında daha fazla bilgi">Detaylar →</a>
+                </article>
+                <article class="ep-card">
+                    <div class="ep-card-icon" aria-hidden="true">💼</div>
+                    <h3>Staj Hareketliliği</h3>
+                    <p>Avrupa'daki şirket ve kuruluşlarda 2–12 aylık staj yapın. Gerçek iş deneyimi kazanın.</p>
+                    <a href="#" class="ep-card-link" aria-label="Staj hareketliliği hakkında daha fazla bilgi">Detaylar
+                        →</a>
+                </article>
+                <article class="ep-card">
+                    <div class="ep-card-icon" aria-hidden="true">💰</div>
+                    <h3>Hibe Desteği</h3>
+                    <p>Ülkeye ve programa göre değişen aylık hibe ile maddi yük azalır. Ek destekler de mevcut.</p>
+                    <a href="#" class="ep-card-link" aria-label="Hibe desteği hakkında daha fazla bilgi">Detaylar →</a>
+                </article>
+                <article class="ep-card">
+                    <div class="ep-card-icon" aria-hidden="true">🌍</div>
+                    <h3>Kültürel Deneyim</h3>
+                    <p>Farklı kültürlerle tanışın, Avrupa'yı keşfedin ve ömür boyu sürecek dostluklar kurun.</p>
+                    <a href="#" class="ep-card-link" aria-label="Kültürel deneyim hakkında daha fazla bilgi">Detaylar
+                        →</a>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ──────────────── BAŞVURU ADIMLARI ──────────────── -->
+    <section class="ep-steps" id="basvuru" aria-labelledby="steps-title">
+        <div class="ep-container">
+            <div class="ep-section-header">
+                <span class="ep-section-tag" style="background:rgba(255,205,0,0.2);color:var(--ep-yellow)">Başvuru
+                    Süreci</span>
+                <h2 class="ep-section-title" id="steps-title" style="color:white;">4 Adımda Erasmus'a Başvur</h2>
+                <p class="ep-section-subtitle" style="color:rgba(255,255,255,0.7);">Süreci adım adım takip edin ve
+                    başvurunuzu tamamlayın.</p>
+            </div>
+            <div class="ep-steps-grid">
+                <div class="ep-step">
+                    <div class="ep-step-number" aria-hidden="true">1</div>
+                    <h4>Koordinatöre Danış</h4>
+                    <p>Bölüm Erasmus koordinatörünüzle ön görüşme yapın.</p>
+                </div>
+                <div class="ep-step">
+                    <div class="ep-step-number" aria-hidden="true">2</div>
+                    <h4>Üniversite Seç</h4>
+                    <p>Anlaşmalı üniversiteler listesinden tercihlerinizi belirleyin.</p>
+                </div>
+                <div class="ep-step">
+                    <div class="ep-step-number" aria-hidden="true">3</div>
+                    <h4>Belge Hazırla</h4>
+                    <p>Transkript, motivasyon mektubu ve dil belgelerini hazırlayın.</p>
+                </div>
+                <div class="ep-step">
+                    <div class="ep-step-number" aria-hidden="true">4</div>
+                    <h4>Başvuruyu Tamamla</h4>
+                    <p>Online sisteme belgelerinizi yükleyip başvurunuzu onaylayın.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ──────────────── DUYURULAR ──────────────── -->
+    <section class="ep-section" id="duyurular" aria-labelledby="announce-title">
+        <div class="ep-container">
+            <div class="ep-section-header">
+                <span class="ep-section-tag">Son Haberler</span>
+                <h2 class="ep-section-title" id="announce-title">Duyurular</h2>
+                <p class="ep-section-subtitle">Güncel başvuru tarihleri ve önemli bilgilendirmeler.</p>
+            </div>
+            <div class="ep-announce-list" role="list">
+                <div class="ep-announce-item" role="listitem">
+                    <div class="ep-announce-date" aria-label="15 Eylül">
+                        <div class="ep-announce-date-day">15</div>
+                        <div class="ep-announce-date-month">Eyl</div>
+                    </div>
+                    <div class="ep-announce-content">
+                        <h4>2025–2026 Güz Dönemi Başvuruları Başladı</h4>
+                        <p>Öğrenim hareketliliği için son başvuru tarihi 15 Ekim 2025'tir. Tüm belgelerinizi hazır edin.
+                        </p>
+                    </div>
+                    <span class="ep-announce-badge ep-badge-new" aria-label="Yeni duyuru">Yeni</span>
+                </div>
+                <div class="ep-announce-item" role="listitem">
+                    <div class="ep-announce-date" aria-label="1 Ekim">
+                        <div class="ep-announce-date-day">01</div>
+                        <div class="ep-announce-date-month">Eki</div>
+                    </div>
+                    <div class="ep-announce-content">
+                        <h4>Bilgilendirme Toplantısı — Konferans Salonu</h4>
+                        <p>Erasmus koordinatörleri ile birebir görüşme fırsatı için kayıt yaptırın.</p>
+                    </div>
+                    <span class="ep-announce-badge ep-badge-soon" aria-label="Yakında">Yakında</span>
+                </div>
+                <div class="ep-announce-item" role="listitem">
+                    <div class="ep-announce-date" aria-label="20 Kasım">
+                        <div class="ep-announce-date-day">20</div>
+                        <div class="ep-announce-date-month">Kas</div>
+                    </div>
+                    <div class="ep-announce-content">
+                        <h4>Staj Hareketliliği Başvuruları — Son Tarih</h4>
+                        <p>2026 yaz dönemi staj hareketliliği için başvurular açık. Detaylar için koordinatörünüze
+                            danışın.</p>
+                    </div>
+                    <span class="ep-announce-badge ep-badge-info" aria-label="Bilgi">Bilgi</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ──────────────── CTA ──────────────── -->
+    <section class="ep-cta-section" id="iletisim" aria-labelledby="cta-title">
+        <h2 id="cta-title">Hâlâ sorunuz mu var?</h2>
+        <p>Sağ alttaki yapay zeka asistanımız tüm Erasmus sorularınızı yanıtlamaya hazır!</p>
+        <button class="ep-btn-primary" id="cta-chat-btn">Asistana Sor →</button>
+    </section>
+
+    <!-- ──────────────── FOOTER ──────────────── -->
+    <footer class="ep-footer" role="contentinfo">
+        <p>© 2025 Erasmus+ Öğrenci Portalı — Bu sayfa bir <strong>entegrasyon demo</strong> sayfasıdır.</p>
+        <p style="margin-top:6px;">Chatbot widget: <a href="chatbot-widget.js">chatbot-widget.js</a> ile sağlanmaktadır.
+        </p>
+    </footer>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         CHATBOT WIDGET ENTEGRASYONU
+         Herhangi bir projeye eklemek için sadece aşağıdaki 2 satır gerekli!
+         ═══════════════════════════════════════════════════════════ -->
+    <script src="chatbot-widget.js"></script>
+    <script>
+        window.initRagChatbot({
+            apiUrl: 'http://localhost:8000',
+            botType: 'erasmus'
+        });
+    </script>
+
+</body>
+
+</html>

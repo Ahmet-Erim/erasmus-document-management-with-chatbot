@@ -1,0 +1,223 @@
+<%- include('partials/head', { title: sablon.ad + ' — Form Yanıtları' }) %>
+<%- include('partials/topbar') %>
+<div class="container wide">
+  <div class="flex-between" style="margin-bottom:14px">
+    <a href="/hareketlilik/<%= mobility.id %>" class="btn btn-sm btn-outline">← Hareketliliğe Dön</a>
+    <div style="display:flex;align-items:center;gap:10px">
+      <a href="/hareketlilik/<%= mobility.id %>/form/<%= sablon.id %>/yanitlar/excel"
+         class="btn btn-sm btn-outline">
+        ⬇ Excel'e Aktar
+      </a>
+    </div>
+  </div>
+
+  <div class="mobility-header" style="margin-bottom:6px"><%= mobilityTitle(mobility) %></div>
+  <h1 class="page-title" style="margin-bottom:4px">📊 <%= sablon.ad %> — Yanıtlar</h1>
+  <% if (sablon.aciklama) { %><p class="page-sub"><%= sablon.aciklama %></p><% } %>
+  <p class="hint" style="margin-bottom:18px">
+    Toplam <strong><%= kullanicilar.length %></strong> kullanıcı,
+    <strong><%= Object.keys(yanitMap).length %></strong> yanıt gönderildi.
+  </p>
+  <div style="border-bottom: 1px solid var(--kenar); margin-bottom: 20px; display: flex; gap: 16px;">
+    <a href="/hareketlilik/<%= mobility.id %>/form/<%= sablon.id %>/ozet" 
+       style="padding: 10px 16px; color: var(--metin-soluk); text-decoration: none; border-bottom: 2px solid transparent; font-weight: 500;">Özet</a>
+    <a href="/hareketlilik/<%= mobility.id %>/form/<%= sablon.id %>/yanitlar" 
+       style="padding: 10px 16px; color: var(--yesil-koyu); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--yesil-koyu);">Bireysel Yanıtlar</a>
+  </div>
+
+  <!-- Durum Özeti -->
+  <%
+    var nOnay = 0, nRed = 0, nBek = 0, nYok = 0;
+    kullanicilar.forEach(function(u) {
+      var y = yanitMap[u.id];
+      if (!y) nYok++;
+      else if (y.status === 'onaylandi') nOnay++;
+      else if (y.status === 'reddedildi') nRed++;
+      else nBek++;
+    });
+  %>
+  <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <div class="card" style="padding:14px 20px;min-width:120px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:var(--success,#155724)"><%= nOnay %></div>
+      <div class="hint">Onaylandı</div>
+    </div>
+    <div class="card" style="padding:14px 20px;min-width:120px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:var(--kirmizi,#dc3545)"><%= nRed %></div>
+      <div class="hint">Reddedildi</div>
+    </div>
+    <div class="card" style="padding:14px 20px;min-width:120px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:var(--sari,#856404)"><%= nBek %></div>
+      <div class="hint">Bekliyor</div>
+    </div>
+    <div class="card" style="padding:14px 20px;min-width:120px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:var(--muted,#888)"><%= nYok %></div>
+      <div class="hint">Yanıt Yok</div>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <div class="table-scroll">
+      <table class="data" id="yanitlar-tablo">
+        <thead>
+          <tr>
+            <th style="min-width:150px;position:sticky;left:0;background:var(--bg-card,#fff);z-index:2">
+              Kullanıcı
+            </th>
+            <th style="min-width:110px">Durum</th>
+            <% sorular.forEach(function(s) { %>
+              <th style="min-width:160px;max-width:240px"><%= s.soru_metni %></th>
+            <% }); %>
+            <th style="min-width:140px;text-align:center">İşlemler</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (kullanicilar.length === 0) { %>
+            <tr>
+              <td colspan="<%= sorular.length + 3 %>" class="muted text-center">
+                Bu hareketliliğe atanmış kullanıcı yok.
+              </td>
+            </tr>
+          <% } %>
+          <% kullanicilar.forEach(function(u) { %>
+            <%
+              var y = yanitMap[u.id];
+              var yanit = y ? y._yanit : {};
+              var statusTxt = !y ? 'Yanıt Yok' : y.status === 'onaylandi' ? 'Onaylandı' : y.status === 'reddedildi' ? 'Reddedildi' : 'Bekliyor';
+              var statusCls = !y ? '' : y.status === 'onaylandi' ? 'status-ok' : y.status === 'reddedildi' ? 'status-red' : 'status-bek';
+            %>
+            <tr>
+              <td style="position:sticky;left:0;background:var(--bg-card,#fff);z-index:1;font-weight:600">
+                <%= u.full_name || u.email %>
+                <div class="hint"><%= u.email %></div>
+              </td>
+              <td>
+                <span class="durum-badge <%= statusCls %>"><%= statusTxt %></span>
+                <% if (y && y.status === 'reddedildi' && y.reject_reason) { %>
+                  <div class="hint" style="margin-top:4px;color:var(--kirmizi,#dc3545)">
+                    Gerekçe: <%= y.reject_reason %>
+                  </div>
+                <% } %>
+              </td>
+              <% sorular.forEach(function(s) { %>
+                <td>
+                  <%
+                    var val = yanit[s.id] || '';
+                    var displayVal = val;
+                    if (Array.isArray(val)) {
+                      displayVal = val.join(', ');
+                    } else if (typeof val === 'object' && val !== null) {
+                      displayVal = Object.keys(val).map(function(rIdx) {
+                        var rLabel = (s._secenekler && s._secenekler.rows && s._secenekler.rows[rIdx]) ? s._secenekler.rows[rIdx] : 'Satır ' + (parseInt(rIdx)+1);
+                        return rLabel + ': ' + val[rIdx];
+                      }).join('\n');
+                    }
+                  %>
+                  <% if (displayVal) { %>
+                    <span style="font-size:13px;white-space:pre-wrap"><%= displayVal %></span>
+                  <% } else { %>
+                    <span class="muted">—</span>
+                  <% } %>
+                </td>
+              <% }); %>
+              <td style="text-align:center;white-space:nowrap">
+                <% if (y && y.status !== 'onaylandi') { %>
+                  <button class="btn btn-sm"
+                          onclick="incele(<%= y.id %>, '<%= mobility.id %>', 'onayla', this)">
+                    ✓ Onayla
+                  </button>
+                <% } %>
+                <% if (y && y.status !== 'reddedildi') { %>
+                  <button class="btn btn-sm btn-danger"
+                          onclick="redModal(<%= y.id %>, '<%= mobility.id %>')">
+                    ✗ Reddet
+                  </button>
+                <% } %>
+                <% if (!y) { %>
+                  <span class="muted" style="font-size:12px">Henüz gönderilmedi</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Red gerekçe modal -->
+<div id="red-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="width:min(440px,94vw);padding:28px;position:relative">
+    <h3 style="margin:0 0 14px;font-size:16px">Yanıtı Reddet</h3>
+    <label style="font-size:14px;font-weight:600;display:block;margin-bottom:6px">
+      Red Gerekçesi <span class="muted">(isteğe bağlı)</span>
+    </label>
+    <textarea id="red-gerekce" rows="4" placeholder="Kullanıcıya gösterilecek açıklama..."
+              style="width:100%;box-sizing:border-box"></textarea>
+    <div class="flex-between" style="margin-top:14px">
+      <button type="button" class="btn btn-outline" onclick="redModalKapat()">İptal</button>
+      <button type="button" class="btn btn-danger" id="red-onayla-btn">Reddet</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .durum-badge { display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600 }
+  .status-ok  { background:#d4edda;color:#155724 }
+  .status-red { background:#f8d7da;color:#721c24 }
+  .status-bek { background:#fff3cd;color:#856404 }
+  #red-modal.open { display:flex !important }
+</style>
+
+<script>
+var _redYanitId = null;
+var _redMobId   = null;
+
+function incele(yanitId, mobId, action, btn) {
+  if (action === 'onayla' && !confirm('Bu yanıt onaylansın mı?')) return;
+  btn.disabled = true;
+  fetch('/hareketlilik/' + mobId + '/form-yanitlar/' + yanitId + '/incele', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+    body: 'action=' + action,
+  })
+    .then((r) => r.json())
+    .then((d) => {
+      if (d.ok) location.reload();
+      else { alert('Hata: ' + (d.error || 'Bilinmeyen hata')); btn.disabled = false; }
+    })
+    .catch(() => { alert('Sunucu hatası.'); btn.disabled = false; });
+}
+
+function redModal(yanitId, mobId) {
+  _redYanitId = yanitId;
+  _redMobId   = mobId;
+  document.getElementById('red-gerekce').value = '';
+  document.getElementById('red-modal').classList.add('open');
+}
+
+function redModalKapat() {
+  document.getElementById('red-modal').classList.remove('open');
+}
+
+document.getElementById('red-onayla-btn').addEventListener('click', function () {
+  var reason = document.getElementById('red-gerekce').value.trim();
+  this.disabled = true;
+  fetch('/hareketlilik/' + _redMobId + '/form-yanitlar/' + _redYanitId + '/incele', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+    body: 'action=reddet&reason=' + encodeURIComponent(reason),
+  })
+    .then((r) => r.json())
+    .then((d) => {
+      if (d.ok) location.reload();
+      else { alert('Hata: ' + (d.error || '')); this.disabled = false; }
+    })
+    .catch(() => { alert('Sunucu hatası.'); this.disabled = false; });
+});
+
+// Modal dışına tıklayınca kapat
+document.getElementById('red-modal').addEventListener('click', function (e) {
+  if (e.target === this) redModalKapat();
+});
+</script>
+<%- include('partials/footer') %>

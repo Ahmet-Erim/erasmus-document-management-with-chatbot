@@ -1,0 +1,98 @@
+<%- include('partials/head', { title: 'Form Şablonu İçe Aktar' }) %>
+<%- include('partials/topbar') %>
+<div class="container">
+  <div class="flex-between" style="margin-bottom:18px">
+    <div>
+      <a href="/form-sablonlari" class="btn btn-sm btn-outline" style="margin-bottom:8px">← Geri</a>
+      <h1 class="page-title" style="margin-bottom:4px">📂 Form Şablonu İçe Aktar</h1>
+      <p class="page-sub">Google Form CSV veya standart Excel şablonu yükleyin.</p>
+    </div>
+  </div>
+
+  <% if (err) { %><div class="alert alert-error"><%= err %></div><% } %>
+
+  <!-- EXCEL FORMU -->
+  <div id="panel-excel" class="card" style="padding:28px">
+    <h2 style="font-size:16px;font-weight:600;margin:0 0 6px">📊 Standart Excel Şablonuyla Yükle</h2>
+    <p class="hint" style="margin-bottom:18px">
+      Aşağıdan örnek Excel şablonunu indirin, soruları doldurun ve yükleyin.
+      <a href="/form-sablonlari/ornek-excel" class="btn btn-sm btn-outline" style="margin-left:8px">
+        ⬇ Örnek Excel İndir
+      </a>
+    </p>
+
+    <form method="POST" action="/form-sablonlari/import" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="form_adi_excel">Form Adı <span class="muted">*</span></label>
+        <input type="text" id="form_adi_excel" name="form_adi"
+               placeholder="örn. 2025-2026 Erasmus Değerlendirme Formu" required />
+        <div class="hint">Bu ad, hareketlilik tablosunda ve yanıtlar sayfasında görünür.</div>
+      </div>
+      <div class="form-group">
+        <label for="form_aciklama_excel">Açıklama <span class="muted">(isteğe bağlı)</span></label>
+        <input type="text" id="form_aciklama_excel" name="form_aciklama"
+               placeholder="Formun amacını kısaca açıklayın" />
+      </div>
+      <div class="form-group">
+        <label for="dosya_excel">Excel Dosyası (.xlsx / .xls) <span class="muted">*</span></label>
+        <input type="file" id="dosya_excel" name="dosya" accept=".xlsx,.xls" required
+               onchange="dosyaSecildi(this, 'excel-secilen')" />
+        <div id="excel-secilen" class="hint" style="margin-top:6px"></div>
+      </div>
+      <div class="flex-between" style="margin-top:8px">
+        <a href="/form-sablonlari" class="btn btn-outline">İptal</a>
+        <button type="submit" class="btn">📤 Excel'i Yükle ve Şablonu Oluştur</button>
+      </div>
+    </form>
+
+    <!-- Sütun Referans Tablosu -->
+    <details style="margin-top:24px;border:1px solid var(--kenar);border-radius:8px">
+      <summary style="padding:12px 16px;cursor:pointer;font-weight:600;font-size:13px">
+        📋 Excel Sütun Referansı (tıklayın)
+      </summary>
+      <div style="padding:0 16px 16px">
+        <table class="data" style="margin-top:12px;font-size:13px">
+          <thead>
+            <tr>
+              <th>Sütun Adı</th>
+              <th>Açıklama</th>
+              <th>Zorunlu?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>soru_no</code></td><td>Sıra numarası (1, 2, 3…)</td><td>Hayır</td></tr>
+            <tr>
+              <td><code>tur</code></td>
+              <td>
+                Soru türü:
+                <code>kisa_yanit</code>, <code>paragraf</code>, <code>coktan_secmeli</code>,
+                <code>onay_kutulari</code>, <code>dogrusal_olcek</code>, <code>bolum_aciklama</code>
+              </td>
+              <td>Evet</td>
+            </tr>
+            <tr><td><code>soru_metni</code></td><td>Soru veya başlık metni</td><td>Evet</td></tr>
+            <tr><td><code>secenekler</code></td><td>Virgülle ayrılmış seçenekler (coktan_secmeli / onay_kutulari için)</td><td>Hayır</td></tr>
+            <tr><td><code>olcek_min</code></td><td>Doğrusal ölçek minimum değeri (varsayılan: 1)</td><td>Hayır</td></tr>
+            <tr><td><code>olcek_max</code></td><td>Doğrusal ölçek maksimum değeri (varsayılan: 5)</td><td>Hayır</td></tr>
+            <tr><td><code>olcek_min_label</code></td><td>Min etiket (örn. "Çok Kötü")</td><td>Hayır</td></tr>
+            <tr><td><code>olcek_max_label</code></td><td>Max etiket (örn. "Çok İyi")</td><td>Hayır</td></tr>
+            <tr><td><code>zorunlu</code></td><td>EVET veya HAYIR</td><td>Hayır (varsayılan: EVET)</td></tr>
+            <tr><td><code>aciklama</code></td><td>Bölüm açıklama metni</td><td>Hayır</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</div>
+
+<script>
+function dosyaSecildi(input, targetId) {
+  var el = document.getElementById(targetId);
+  if (input.files && input.files[0]) {
+    var f = input.files[0];
+    el.textContent = '✔ ' + f.name + ' (' + (f.size / 1024).toFixed(1) + ' KB)';
+    el.style.color = 'var(--success, #155724)';
+  }
+}
+</script>
+<%- include('partials/footer') %>

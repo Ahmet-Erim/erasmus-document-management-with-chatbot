@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini API Dashboard | Cost & Token Tracker</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar / Header Area -->
+        <header class="dashboard-header">
+            <div class="logo">
+                <div class="logo-icon"></div>
+                <h1>Gemini <span>Dashboard</span></h1>
+            </div>
+            <p class="subtitle">Real-time Token & Cost Analytics</p>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Back to Chat</a>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="dashboard-main">
+            <!-- Top Cards -->
+            <section class="summary-cards">
+                <div class="card glass-effect">
+                    <div class="card-icon cost-icon">💰</div>
+                    <div class="card-info">
+                        <h3>Total Cost</h3>
+                        <p id="total-cost">$0.0000</p>
+                    </div>
+                </div>
+                <div class="card glass-effect">
+                    <div class="card-icon token-icon">🎟️</div>
+                    <div class="card-info">
+                        <h3>Total Tokens</h3>
+                        <p id="total-tokens">0</p>
+                    </div>
+                </div>
+                <div class="card glass-effect">
+                    <div class="card-icon req-icon">⚡</div>
+                    <div class="card-info">
+                        <h3>Total Requests</h3>
+                        <p id="total-requests">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chart Section -->
+            <section class="chart-section glass-effect">
+                <h2>Token Usage Trend</h2>
+                <div class="chart-wrapper">
+                    <canvas id="usageChart"></canvas>
+                </div>
+            </section>
+
+            <!-- History Table -->
+            <section class="history-section glass-effect">
+                <div class="section-header">
+                    <h2>Recent Queries</h2>
+                    <button id="refresh-btn" class="refresh-btn">🔄 Refresh</button>
+                </div>
+                <div class="table-container">
+                    <table id="history-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Query</th>
+                                <th>Model</th>
+                                <th>Input Tokens</th>
+                                <th>Output Tokens</th>
+                                <th>Cost ($)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody">
+                            <!-- Data will be injected here via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <script src="dashboard.js"></script>
+</body>
+</html>
